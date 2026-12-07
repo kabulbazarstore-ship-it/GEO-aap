@@ -6,6 +6,9 @@
     <meta name="theme-color" content="#7b1d2b">
     <meta name="description" content="GEO | سیستم جامع مدیریت مشاوره تحصیلی غرجستان">
     
+    <!-- Favicon (لوگوی تب مرورگر) -->
+    <link rel="icon" type="image/png" href="icon-192.png">
+
     <!-- Fonts & Icons -->
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/misc/Farsi-Digits/font-face.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -54,7 +57,11 @@
 
         .login-screen { position: fixed; inset: 0; display: flex; justify-content: center; align-items: center; background: linear-gradient(135deg, var(--bg-body) 0%, var(--bg-soft) 100%); z-index: 4000; padding: 16px; }
         .login-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 22px; padding: 36px 28px; width: 100%; max-width: 400px; box-shadow: 0 20px 60px rgba(123, 29, 43, 0.15); text-align: center; }
-        .login-logo { width: 80px; height: 80px; margin: 0 auto 16px; background: var(--maroon); border-radius: 22px; display: flex; justify-content: center; align-items: center; color: white; font-size: 2.2rem; box-shadow: 0 8px 20px rgba(123, 29, 43, 0.35); }
+        
+        /* استایل جدید لوگو */
+        .login-logo { width: 90px; height: 90px; margin: 0 auto 16px; background: transparent; border-radius: 50%; display: flex; justify-content: center; align-items: center; overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,0.1); border: 2px solid var(--gold); }
+        .login-logo img { width: 100%; height: 100%; object-fit: cover; }
+        
         .login-card h1 { font-size: 1.7rem; font-weight: 800; color: var(--maroon); margin-bottom: 4px; letter-spacing: 2px; }
         .login-subtitle { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 26px; }
         .login-field { margin-bottom: 14px; text-align: right; }
@@ -74,8 +81,13 @@
         /* ═════════ APP LAYOUT ═════════ */
         .app-container { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
         .top-header { background: var(--maroon); color: white; padding: 14px 20px; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 15px rgba(123, 29, 43, 0.2); z-index: 100; flex-shrink: 0; }
+        
+        /* استایل جدید هدر */
+        .header-title { display: flex; align-items: center; gap: 10px; }
+        .header-logo { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--gold); object-fit: cover; }
         .header-title h2 { font-size: 1.15rem; font-weight: 800; }
         .header-title p { font-size: 0.72rem; opacity: 0.85; margin-top: 3px; }
+
         .header-actions { display: flex; gap: 10px; align-items: center; }
         .user-badge { display: flex; align-items: center; gap: 5px; font-size: 0.8rem; background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 10px; }
         .theme-toggle { width: 38px; height: 38px; background: rgba(255,255,255,0.15); border: none; color: white; border-radius: 10px; display: flex; justify-content: center; align-items: center; font-size: 1rem; transition: 0.2s; }
@@ -268,7 +280,10 @@
     <!-- ═══ Login ═══ -->
     <div id="login-screen" class="login-screen" style="display:none;">
         <div class="login-card">
-            <div class="login-logo"><i class="fas fa-passport"></i></div>
+            <!-- لوگوی جدید با عکس -->
+            <div class="login-logo">
+                <img src="icon-512.png" alt="GEO Logo">
+            </div>
             <h1>GEO</h1>
             <p class="login-subtitle">سیستم جامع مدیریت مشاوره تحصیلی غرجستان</p>
             <form id="login-form">
@@ -297,9 +312,13 @@
         <div class="toast-container" id="toast-container"></div>
 
         <header class="top-header">
+            <!-- هدر جدید با عکس لوگو -->
             <div class="header-title">
-                <h2 id="page-title">خانه</h2>
-                <p id="page-date">—</p>
+                <img src="icon-192.png" alt="GEO" class="header-logo">
+                <div>
+                    <h2 id="page-title">خانه</h2>
+                    <p id="page-date">—</p>
+                </div>
             </div>
             <div class="header-actions">
                 <div class="user-badge" title="کاربر جاری">
@@ -325,7 +344,7 @@
                 <i class="fas fa-th-large"></i> دسترسی سریع
             </div>
             
-            <!-- 10 Quick Access Buttons -->
+            <!-- Quick Access Buttons -->
             <div class="qa-grid">
                 <div class="qa-card" onclick="switchTab('customers')"><div class="qa-ic blue"><i class="fas fa-users"></i></div><span>مشتریان</span></div>
                 <div class="qa-card" onclick="openEditModal()"><div class="qa-ic maroon"><i class="fas fa-user-plus"></i></div><span>ثبت مشتری</span></div>
@@ -707,8 +726,8 @@
         const CUSTOMERS_COL = collection(db, 'customers');
         const USERS_COL = collection(db, 'users');
 
-        // ⚠️ توجه: ایمیل ادمین را اینجا تنظیم کنید
-        const ADMIN_EMAIL = "hussaini2060.com"; 
+        // 🚨 حتماً ایمیل ادمین را به ایمیل واقعی خود تغییر دهید
+        const ADMIN_EMAIL = "hussaini2060@gmail.com"; 
         
         // Secondary App برای ساخت کاربر جدید بدون خارج شدن ادمین
         const secondaryApp = initializeApp(firebaseConfig, "Secondary");
@@ -865,7 +884,7 @@
         $('secret-trigger').addEventListener('click', () => {
             clearTimeout(clickTimer);
             clickCount++;
-            clickTimer = setTimeout(() => { clickCount = 0; }, 1000); // Reset after 1s
+            clickTimer = setTimeout(() => { clickCount = 0; }, 1000); 
             if (clickCount === 7) {
                 clickCount = 0;
                 if (currentUser && currentUser.email === ADMIN_EMAIL) {
@@ -907,7 +926,7 @@
                     </tr>
                 `).join('');
             } catch(e) {
-                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--red);">خطا در خواندن اطلاعات</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--red);">خطا در خواندن اطلاعات (قوانین دیتابیس را چک کنید)</td></tr>';
             }
         }
 
@@ -1430,7 +1449,7 @@
             renderAll();
         }
 
-        /* ═════════ EVENT LISTENERS (Fixing Header Buttons) ═════════ */
+        /* ═════════ EVENT LISTENERS ═════════ */
         document.getElementById('theme-toggle-btn').addEventListener('click', toggleTheme);
         document.getElementById('theme-btn-light').addEventListener('click', () => setTheme('light'));
         document.getElementById('theme-btn-dark').addEventListener('click', () => setTheme('dark'));
