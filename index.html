@@ -5,16 +5,257 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <meta name="theme-color" content="#7b1d2b">
     <meta name="description" content="GEO | سیستم جامع مدیریت مشاوره تحصیلی غرجستان">
-    <link rel="manifest" href="manifest.json">
     
+    <!-- Fonts & Icons -->
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/misc/Farsi-Digits/font-face.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Libraries -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    
-    <link rel="stylesheet" href="style.css">
+
     <title>GEO | سیستم جامع مدیریت</title>
+
+    <style>
+        /* ═════════ THEME VARIABLES ═════════ */
+        :root, html[data-theme="light"] {
+            --bg-body: #f8f4ea; --bg-card: #ffffff; --bg-input: #fdfcf7; --bg-soft: #f5efe2;
+            --maroon: #7b1d2b; --maroon-dark: #5f1622; --maroon-light: #f9ebeb;
+            --gold: #c3a06c; --gold-light: #f5ead5;
+            --green: #2b5a45; --green-light: #e3eee8;
+            --blue: #4a6572; --blue-light: #e6edf0;
+            --red: #dc2626; --gray: #888888;
+            --text-main: #333333; --text-muted: #888888; --border-color: #ebdcd3;
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.03); --shadow-md: 0 4px 15px rgba(0,0,0,0.06);
+            --radius: 16px;
+        }
+        html[data-theme="dark"] {
+            --bg-body: #0a0a0a; --bg-card: #161616; --bg-input: #1e1e1e; --bg-soft: #101010;
+            --maroon: #a52a3e; --maroon-dark: #7b1d2b; --maroon-light: #3a1820;
+            --gold: #d4b47f; --gold-light: #3a2f1f;
+            --green: #4a8f6e; --green-light: #16332a;
+            --blue: #6b8fa0; --blue-light: #1a2a30;
+            --red: #ef4444; --gray: #999999;
+            --text-main: #e8e8e8; --text-muted: #999999; --border-color: #2a2a2a;
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.3); --shadow-md: 0 4px 15px rgba(0,0,0,0.4);
+            --radius: 16px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Vazirmatn', sans-serif; -webkit-tap-highlight-color: transparent; }
+        html, body { height: 100%; }
+        body { background: var(--bg-body); color: var(--text-main); overflow: hidden; transition: background 0.3s, color 0.3s; }
+        button { font-family: inherit; cursor: pointer; }
+
+        /* ═════════ LOADING & LOGIN ═════════ */
+        .loading-screen { position: fixed; inset: 0; background: var(--bg-body); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; z-index: 5000; color: var(--text-muted); }
+        .spinner { width: 50px; height: 50px; border: 4px solid var(--border-color); border-top-color: var(--maroon); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .login-screen { position: fixed; inset: 0; display: flex; justify-content: center; align-items: center; background: linear-gradient(135deg, var(--bg-body) 0%, var(--bg-soft) 100%); z-index: 4000; padding: 16px; }
+        .login-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 22px; padding: 36px 28px; width: 100%; max-width: 400px; box-shadow: 0 20px 60px rgba(123, 29, 43, 0.15); text-align: center; }
+        .login-logo { width: 80px; height: 80px; margin: 0 auto 16px; background: var(--maroon); border-radius: 22px; display: flex; justify-content: center; align-items: center; color: white; font-size: 2.2rem; box-shadow: 0 8px 20px rgba(123, 29, 43, 0.35); }
+        .login-card h1 { font-size: 1.7rem; font-weight: 800; color: var(--maroon); margin-bottom: 4px; letter-spacing: 2px; }
+        .login-subtitle { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 26px; }
+        .login-field { margin-bottom: 14px; text-align: right; }
+        .login-field label { display: block; font-size: 0.78rem; color: var(--text-muted); font-weight: 700; margin-bottom: 6px; }
+        .login-field input { width: 100%; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-input); font-family: inherit; font-size: 0.9rem; outline: none; color: var(--text-main); transition: 0.15s; }
+        .login-field input:focus { border-color: var(--maroon); background: var(--bg-card); }
+        .password-wrap { position: relative; }
+        .password-wrap input { padding-left: 44px; }
+        .pw-toggle { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); padding: 6px; font-size: 0.9rem; }
+        .pw-toggle:hover { color: var(--maroon); }
+        .login-error { color: var(--red); font-size: 0.78rem; min-height: 20px; font-weight: 600; margin-bottom: 8px; text-align: center; }
+        .login-btn { width: 100%; padding: 13px; background: var(--maroon); color: white; border: none; border-radius: 10px; font-family: inherit; font-weight: 800; font-size: 0.95rem; transition: 0.2s; }
+        .login-btn:hover:not(:disabled) { background: var(--maroon-dark); transform: translateY(-1px); }
+        .login-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .login-footer { margin-top: 22px; font-size: 0.72rem; color: var(--text-muted); }
+
+        /* ═════════ APP LAYOUT ═════════ */
+        .app-container { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        .top-header { background: var(--maroon); color: white; padding: 14px 20px; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 15px rgba(123, 29, 43, 0.2); z-index: 100; flex-shrink: 0; }
+        .header-title h2 { font-size: 1.15rem; font-weight: 800; }
+        .header-title p { font-size: 0.72rem; opacity: 0.85; margin-top: 3px; }
+        .header-actions { display: flex; gap: 10px; align-items: center; }
+        .user-badge { display: flex; align-items: center; gap: 5px; font-size: 0.8rem; background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 10px; }
+        .theme-toggle { width: 38px; height: 38px; background: rgba(255,255,255,0.15); border: none; color: white; border-radius: 10px; display: flex; justify-content: center; align-items: center; font-size: 1rem; transition: 0.2s; }
+        .theme-toggle:hover { background: rgba(255,255,255,0.28); transform: scale(1.05); }
+
+        .main-content { flex: 1; overflow-y: auto; padding: 14px; padding-bottom: 100px; display: none; }
+        .main-content.active { display: block; animation: fadeIn 0.25s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ═════════ STATS & QUICK ACCESS ═════════ */
+        .stats-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+        @media (min-width: 768px) { .stats-row { grid-template-columns: repeat(5, 1fr); } }
+        .stat-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow-sm); transition: 0.2s; min-height: 64px; cursor: pointer; }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .stat-icon { width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0; display: flex; justify-content: center; align-items: center; font-size: 0.9rem; }
+        .stat-icon.blue { background: var(--blue-light); color: var(--blue); }
+        .stat-icon.green { background: var(--green-light); color: var(--green); }
+        .stat-icon.gold { background: var(--gold-light); color: var(--gold); }
+        .stat-icon.red { background: rgba(220,38,38,0.12); color: var(--red); }
+        .stat-icon.gray { background: rgba(136,136,136,0.15); color: var(--gray); }
+        .stat-body { display: flex; flex-direction: column; gap: 1px; }
+        .stat-body h4 { font-size: 1.1rem; font-weight: 800; color: var(--text-main); line-height: 1.1; }
+        .stat-body span { font-size: 0.65rem; color: var(--text-muted); font-weight: 600; }
+
+        .section-title { font-size: 0.95rem; font-weight: 800; color: var(--maroon); display: flex; align-items: center; gap: 6px; margin-bottom: 10px; padding: 0 4px; user-select: none; }
+        .qa-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+        @media (min-width: 640px) { .qa-grid { grid-template-columns: repeat(3, 1fr); } }
+        @media (min-width: 900px) { .qa-grid { grid-template-columns: repeat(5, 1fr); } }
+        .qa-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 12px; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow-sm); transition: 0.2s; cursor: pointer; min-height: 62px; }
+        .qa-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--maroon); }
+        .qa-ic { width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0; display: flex; justify-content: center; align-items: center; color: white; font-size: 1.05rem; }
+        .qa-ic.blue { background: var(--blue); }
+        .qa-ic.green { background: var(--green); }
+        .qa-ic.gold { background: var(--gold); }
+        .qa-ic.maroon { background: var(--maroon); }
+        .qa-ic.gray { background: var(--gray); }
+        .qa-ic.whatsapp { background: #25D366; }
+        .qa-card span { font-size: 0.82rem; font-weight: 700; color: var(--text-main); }
+
+        /* ═════════ CHARTS ═════════ */
+        .mini-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        @media (max-width: 480px) { .mini-charts { grid-template-columns: 1fr; } }
+        .mini-chart-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; box-shadow: var(--shadow-sm); }
+        .mini-chart-card h4 { font-size: 0.78rem; color: var(--maroon); font-weight: 800; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+        .mini-chart-card .chart-wrap { height: 140px; position: relative; }
+
+        /* ═════════ TABLES ═════════ */
+        .table-container { background: var(--bg-card); border-radius: var(--radius); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: 14px; }
+        .filter-bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; padding: 10px; background: var(--bg-soft); border-bottom: 1px solid var(--border-color); }
+        .filter-bar input[type="search"] { flex: 1; min-width: 200px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card); font-family: inherit; font-size: 0.82rem; outline: none; color: var(--text-main); }
+        .filter-select { padding: 10px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card); font-family: inherit; font-size: 0.82rem; color: var(--text-main); outline: none; }
+        .btn-export { background: var(--green); color: white; border: none; padding: 10px 15px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+        .btn-export:hover { filter: brightness(1.15); }
+
+        .table-responsive { overflow-x: auto; width: 100%; max-height: 65vh; }
+        table { width: 100%; border-collapse: collapse; text-align: right; font-size: 0.76rem; white-space: nowrap; min-width: 2800px; }
+        th { background: var(--bg-soft); color: var(--text-muted); padding: 10px 8px; font-weight: 700; border-bottom: 2px solid var(--border-color); position: sticky; top: 0; cursor: pointer; user-select: none; font-size: 0.72rem; z-index: 10; }
+        th:hover { color: var(--maroon); }
+        td { padding: 10px 8px; border-bottom: 1px solid var(--border-color); color: var(--text-main); }
+        tr:hover td { background: var(--bg-soft); }
+        .empty-state { text-align: center; color: var(--text-muted); padding: 30px !important; }
+
+        .badge { padding: 3px 8px; border-radius: 6px; font-size: 0.68rem; font-weight: 800; display: inline-block; }
+        .b-issued { background: var(--green-light); color: var(--green); }
+        .b-process { background: var(--gold-light); color: var(--gold); }
+        .b-rejected { background: rgba(220,38,38,0.12); color: var(--red); }
+        .b-canceled { background: rgba(136,136,136,0.15); color: var(--gray); }
+        .money-pos { color: var(--green); font-weight: 700; }
+        .money-neg { color: var(--red); font-weight: 700; }
+
+        .btn-action { background: none; border: none; padding: 5px; border-radius: 6px; color: var(--text-muted); transition: 0.15s; font-size: 0.82rem; cursor: pointer; }
+        .btn-action.view:hover { color: var(--blue); background: var(--blue-light); }
+        .btn-action.edit:hover { color: var(--maroon); background: var(--maroon-light); }
+        .btn-action.delete:hover { color: var(--red); background: rgba(220,38,38,0.12); }
+
+        .pagination { padding: 10px 14px; display: flex; justify-content: center; align-items: center; gap: 15px; border-top: 1px solid var(--border-color); background: var(--bg-soft); }
+        .page-btn { padding: 5px 15px; border: 1px solid var(--border-color); background: var(--bg-card); border-radius: 6px; font-size: 0.75rem; font-weight: 700; color: var(--text-main); cursor: pointer; }
+        .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .page-info { font-size: 0.75rem; color: var(--text-muted); }
+
+        /* ═════════ REPORTS & TOOLS ═════════ */
+        .report-section { background: var(--bg-card); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); }
+        .report-section h3 { font-size: 0.92rem; font-weight: 800; color: var(--maroon); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+        .report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+        .report-mini { background: var(--bg-soft); border-radius: 10px; padding: 12px; border: 1px solid var(--border-color); }
+        .report-mini .rm-label { font-size: 0.7rem; color: var(--text-muted); margin-bottom: 4px; }
+        .report-mini .rm-value { font-size: 1.1rem; font-weight: 800; color: var(--text-main); }
+        .report-mini .rm-value.green { color: var(--green); }
+        .report-mini .rm-value.red { color: var(--red); }
+        .report-mini .rm-value.gold { color: var(--gold); }
+        .chart-wrap-lg { max-width: 300px; margin: 0 auto; height: 250px; position: relative; }
+
+        .tools-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        @media (min-width: 768px) { .tools-grid { grid-template-columns: 1fr 1fr; } }
+        .tool-card { background: var(--bg-card); border-radius: var(--radius); padding: 16px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); }
+        .tool-card h3 { font-size: 0.92rem; font-weight: 800; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--maroon); display: flex; align-items: center; gap: 8px; }
+        .tool-card input, .tool-card textarea, .tool-card select { width: 100%; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-input); font-family: inherit; margin-bottom: 10px; outline: none; font-size: 0.85rem; color: var(--text-main); }
+        .tool-card label { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; display: block; margin-bottom: 4px; }
+        .tool-card .row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .tool-card .row > * { flex: 1; min-width: 100px; }
+
+        .wa-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        @media (min-width: 640px) { .wa-grid { grid-template-columns: 1fr 1fr; } }
+        .wa-msg-box { font-size: 0.82rem !important; line-height: 1.7 !important; background: #e7f9ee !important; white-space: pre-wrap !important; border-color: #cceada !important; }
+        html[data-theme="dark"] .wa-msg-box { background: #0f2a1c !important; border-color: #143d28 !important; color: #fff !important; }
+
+        .calc-display { background: var(--bg-input); padding: 14px; border-radius: 8px; text-align: left; font-size: 1.35rem; font-weight: 800; direction: ltr; margin-bottom: 10px; border: 1px solid var(--border-color); min-height: 54px; display: flex; align-items: center; justify-content: flex-end; color: var(--text-main); }
+        .calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+        .calc-keys button { padding: 12px 8px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-input); font-size: 1rem; font-weight: 700; transition: 0.15s; color: var(--text-main); cursor: pointer; }
+        .calc-keys button.op { background: var(--maroon); color: white; border-color: var(--maroon); }
+        .calc-keys button.clear { background: var(--red); color: white; border-color: var(--red); grid-column: span 2; }
+
+        .theme-row { display: flex; gap: 8px; margin-bottom: 12px; }
+        .theme-btn { flex: 1; padding: 12px; border-radius: 10px; border: 2px solid var(--border-color); background: var(--bg-input); color: var(--text-main); font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.15s; cursor: pointer; }
+        .theme-btn.active { border-color: var(--maroon); background: var(--maroon-light); color: var(--maroon); }
+
+        /* ═════════ BOTTOM NAV & MODALS ═════════ */
+        .bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg-card); border-top: 1px solid var(--border-color); justify-content: space-around; padding: 8px 0 10px; z-index: 1000; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--text-muted); font-size: 0.66rem; font-weight: 600; cursor: pointer; padding: 2px 8px; border-radius: 8px; }
+        .nav-item i { font-size: 1.2rem; }
+        .nav-item.active { color: var(--maroon); }
+        .nav-item.add-btn i { font-size: 1.6rem; color: var(--maroon); }
+        @media (max-width: 768px) {
+            .bottom-nav { display: flex; }
+            .main-content { padding-bottom: 90px; }
+            .top-header { padding: 12px 15px; }
+            .header-actions .user-badge span { display: none; }
+        }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 2000; display: none; justify-content: center; align-items: center; padding: 15px; overflow-y: auto; }
+        .modal-overlay.active { display: flex; }
+        .modal-content { background: var(--bg-card); border-radius: var(--radius); width: 100%; max-width: 900px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: var(--shadow-md); animation: modalIn 0.2s; }
+        @keyframes modalIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+        .modal-header { padding: 14px 18px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: var(--maroon); color: white; border-radius: var(--radius) var(--radius) 0 0; }
+        .modal-header h3 { font-size: 0.95rem; font-weight: 800; }
+        .modal-header .close-btn { background: none; border: none; color: white; font-size: 1.15rem; padding: 4px; cursor: pointer; }
+        .modal-body { padding: 16px; overflow-y: auto; }
+        .modal-footer { padding: 12px 16px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+        .form-tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); margin-bottom: 14px; }
+        .form-tab { padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-muted); font-weight: 700; font-size: 0.78rem; white-space: nowrap; transition: 0.15s; cursor: pointer; }
+        .form-tab.active { background: var(--maroon); color: white; border-color: var(--maroon); }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; animation: fadeIn 0.2s; }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media (min-width: 768px) { .form-grid { grid-template-columns: 1fr 1fr 1fr; } }
+        .form-group { display: flex; flex-direction: column; gap: 4px; }
+        .form-group.full { grid-column: 1 / -1; }
+        .form-group label { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
+        .form-group label .req { color: var(--red); }
+        .form-group input, .form-group select, .form-group textarea { padding: 9px 10px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-input); font-family: inherit; outline: none; font-size: 0.85rem; color: var(--text-main); }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--maroon); }
+        .form-error { color: var(--red); font-size: 0.7rem; min-height: 12px; }
+
+        .btn-primary { background: var(--maroon); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 700; transition: 0.15s; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+        .btn-primary:hover { filter: brightness(1.1); }
+        .btn-primary.gray { background: var(--gray); }
+        .btn-primary.green { background: var(--green); }
+        .btn-primary.red { background: var(--red); }
+
+        .detail-section { margin-bottom: 16px; }
+        .detail-section h4 { font-size: 0.85rem; color: var(--maroon); font-weight: 800; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border-color); }
+        .detail-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 0.82rem; border-bottom: 1px dashed var(--border-color); }
+        .detail-row span:first-child { color: var(--text-muted); font-weight: 600; }
+        .detail-row span:last-child { font-weight: 700; color: var(--text-main); }
+
+        .checkbox-item { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; padding: 5px 6px; border-radius: 6px; cursor: pointer; color: var(--text-main); }
+        .checkbox-item:hover { background: var(--bg-soft); }
+
+        .toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 3000; display: flex; flex-direction: column; gap: 8px; pointer-events: none; width: calc(100% - 32px); max-width: 400px; }
+        .toast { background: var(--bg-card); padding: 12px 16px; border-radius: 10px; box-shadow: var(--shadow-md); border: 1px solid var(--border-color); display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 0.85rem; animation: toastIn 0.3s forwards; color: var(--text-main); }
+        .toast.success { border-right: 4px solid var(--green); }
+        .toast.error { border-right: 4px solid var(--red); }
+        .toast.info { border-right: 4px solid var(--blue); }
+        @keyframes toastIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+    </style>
 </head>
 <body>
 
@@ -39,13 +280,12 @@
                     <label>رمز عبور</label>
                     <div class="password-wrap">
                         <input type="password" id="login-password" required dir="ltr" placeholder="••••••••">
-                        <button type="button" class="pw-toggle" onclick="togglePassword()"><i class="fas fa-eye" id="pw-icon"></i></button>
+                        <button type="button" class="pw-toggle" id="toggle-pw-btn"><i class="fas fa-eye" id="pw-icon"></i></button>
                     </div>
                 </div>
                 <div id="login-error" class="login-error"></div>
                 <button type="submit" class="login-btn" id="login-btn">
                     <span class="btn-text">ورود به سیستم</span>
-                    <span class="btn-loader" style="display:none;"><i class="fas fa-circle-notch fa-spin"></i></span>
                 </button>
             </form>
             <p class="login-footer">© GEO Visa Consultancy — Kabul, Afghanistan</p>
@@ -62,11 +302,11 @@
                 <p id="page-date">—</p>
             </div>
             <div class="header-actions">
-                <div class="user-badge" id="user-badge" title="کاربر جاری">
+                <div class="user-badge" title="کاربر جاری">
                     <i class="fas fa-user-circle"></i> <span id="current-user-name">کاربر</span>
                 </div>
-                <button class="theme-toggle" onclick="toggleTheme()"><i class="fas fa-moon" id="theme-icon"></i></button>
-                <button class="theme-toggle" onclick="logout()" title="خروج"><i class="fas fa-right-from-bracket"></i></button>
+                <button class="theme-toggle" id="theme-toggle-btn"><i class="fas fa-moon" id="theme-icon"></i></button>
+                <button class="theme-toggle" id="logout-btn" title="خروج"><i class="fas fa-right-from-bracket"></i></button>
             </div>
         </header>
 
@@ -81,15 +321,22 @@
             </div>
 
             <!-- Secret Trigger Title -->
-            <div class="section-title" id="secret-trigger" style="cursor:pointer; user-select:none;">
+            <div class="section-title" id="secret-trigger" style="cursor:pointer; user-select:none;" title="برای دسترسی ادمین ۷ بار کلیک کنید">
                 <i class="fas fa-th-large"></i> دسترسی سریع
             </div>
             
+            <!-- 10 Quick Access Buttons -->
             <div class="qa-grid">
                 <div class="qa-card" onclick="switchTab('customers')"><div class="qa-ic blue"><i class="fas fa-users"></i></div><span>مشتریان</span></div>
                 <div class="qa-card" onclick="openEditModal()"><div class="qa-ic maroon"><i class="fas fa-user-plus"></i></div><span>ثبت مشتری</span></div>
+                <div class="qa-card" onclick="filterFromStat('issued')"><div class="qa-ic green"><i class="fas fa-passport"></i></div><span>پرونده‌های ویزه</span></div>
+                <div class="qa-card" onclick="switchTab('reports')"><div class="qa-ic gold"><i class="fas fa-money-bill-wave"></i></div><span>امور مالی</span></div>
+                <div class="qa-card" onclick="filterFromStat('all')"><div class="qa-ic maroon"><i class="fas fa-file-contract"></i></div><span>قراردادها</span></div>
+                <div class="qa-card" onclick="switchTab('reports')"><div class="qa-ic blue"><i class="fas fa-clock"></i></div><span>پیگیری‌ها</span></div>
+                <div class="qa-card" onclick="switchTab('tools'); setTimeout(() => document.getElementById('whatsapp-section').scrollIntoView({behavior:'smooth'}), 100)"><div class="qa-ic whatsapp"><i class="fab fa-whatsapp"></i></div><span>ارتباط واتساپ</span></div>
                 <div class="qa-card" onclick="switchTab('reports')"><div class="qa-ic gold"><i class="fas fa-chart-bar"></i></div><span>گزارش‌ها</span></div>
-                <div class="qa-card" onclick="switchTab('tools'); setTimeout(() => document.getElementById('whatsapp-section').scrollIntoView(), 100)"><div class="qa-ic whatsapp"><i class="fab fa-whatsapp"></i></div><span>واتساپ</span></div>
+                <div class="qa-card" onclick="switchTab('tools')"><div class="qa-ic green"><i class="fas fa-toolbox"></i></div><span>ابزارها</span></div>
+                <div class="qa-card" onclick="filterFromStat('canceled')"><div class="qa-ic gray"><i class="fas fa-box-archive"></i></div><span>بایگانی</span></div>
             </div>
 
             <div class="mini-charts">
@@ -109,6 +356,12 @@
                     <option value="rejected">رد شده</option>
                     <option value="canceled">کنسل شده</option>
                 </select>
+                <select id="perpage-filter" class="filter-select" onchange="onPerPageChange()">
+                    <option value="25">۲۵ در صفحه</option>
+                    <option value="50">۵۰ در صفحه</option>
+                    <option value="100">۱۰۰ در صفحه</option>
+                    <option value="all">همه</option>
+                </select>
                 <button class="btn-export" onclick="openExportModal()"><i class="fas fa-file-excel"></i> خروجی اکسل</button>
             </div>
 
@@ -117,9 +370,7 @@
                     <table>
                         <thead>
                             <tr>
-                                <th data-sort="name">نام</th>
-                                <th data-sort="lastName">تخلص</th>
-                                <th>پدر</th><th>مادر</th><th>لاتین</th>
+                                <th>نام</th><th>تخلص</th><th>پدر</th><th>مادر</th><th>لاتین</th>
                                 <th>تولد</th><th>سن</th><th>ولایت</th><th>تأهل</th><th>وظیفه</th>
                                 <th>پاسپورت</th><th>صدور</th><th>انقضا</th><th>تذکره</th><th>کد ادب</th>
                                 <th>تماس ۱</th><th>تماس ۲</th><th>ایمیل</th><th>آدرس</th>
@@ -134,7 +385,6 @@
                         <tbody id="table-body"></tbody>
                     </table>
                 </div>
-                <div class="card-list" id="card-list"></div>
                 <div class="pagination" id="pagination"></div>
             </div>
         </main>
@@ -168,8 +418,8 @@
                 <div class="tool-card">
                     <h3><i class="fas fa-palette"></i> حالت نمایش</h3>
                     <div class="theme-row">
-                        <button class="theme-btn" onclick="setTheme('light')" id="theme-btn-light"><i class="fas fa-sun"></i> روشن</button>
-                        <button class="theme-btn" onclick="setTheme('dark')" id="theme-btn-dark"><i class="fas fa-moon"></i> تاریک</button>
+                        <button class="theme-btn" id="theme-btn-light"><i class="fas fa-sun"></i> روشن</button>
+                        <button class="theme-btn" id="theme-btn-dark"><i class="fas fa-moon"></i> تاریک</button>
                     </div>
                 </div>
 
@@ -188,19 +438,18 @@
                 <div class="tool-card">
                     <h3><i class="fas fa-exchange-alt"></i> تبدیل اسعار</h3>
                     <label>نرخ (۱ USD = ? AFN)</label>
-                    <input type="number" id="rate-input" min="1" step="0.01" oninput="onRateChange()">
+                    <input type="number" id="rate-input" min="1" step="0.01" value="70" oninput="onRateChange()">
                     <label>مبلغ افغانی (AFN)</label>
                     <input type="number" id="afn-input" placeholder="0" oninput="convertFromAFN()">
                     <label>معادل دلاری (USD)</label>
-                    <input type="text" id="usd-output" readonly dir="ltr">
+                    <input type="text" id="usd-output" readonly dir="ltr" style="background:var(--bg-soft); font-weight:bold; color:var(--green);">
                     <hr>
                     <label>مبلغ دلاری (USD)</label>
                     <input type="number" id="usd-input" placeholder="0" oninput="convertFromUSD()">
                     <label>معادل افغانی (AFN)</label>
-                    <input type="text" id="afn-output" readonly dir="ltr">
+                    <input type="text" id="afn-output" readonly dir="ltr" style="background:var(--bg-soft); font-weight:bold; color:var(--blue);">
                 </div>
 
-                <!-- WhatsApp Generator -->
                 <div class="tool-card" id="whatsapp-section" style="grid-column: 1 / -1;">
                     <h3><i class="fab fa-whatsapp" style="color:#25D366;"></i> پیام‌ساز هوشمند واتساپ</h3>
                     <div class="wa-grid">
@@ -241,8 +490,8 @@
                     <h3><i class="fas fa-database"></i> مدیریت داده‌ها</h3>
                     <div class="row" style="flex-wrap:wrap;">
                         <button class="btn-primary green" onclick="backupJSON()"><i class="fas fa-download"></i> پشتیبان (JSON)</button>
-                        <button class="btn-primary" onclick="triggerRestore()"><i class="fas fa-upload"></i> بازیابی</button>
-                        <button class="btn-primary green" onclick="triggerImportExcel()"><i class="fas fa-file-import"></i> ورود از اکسل</button>
+                        <button class="btn-primary" onclick="document.getElementById('restore-input').click()"><i class="fas fa-upload"></i> بازیابی</button>
+                        <button class="btn-primary green" onclick="document.getElementById('import-input').click()"><i class="fas fa-file-import"></i> ورود از اکسل</button>
                         <button class="btn-primary red" onclick="confirmClearAll()"><i class="fas fa-trash"></i> حذف همه</button>
                     </div>
                     <input type="file" id="restore-input" accept=".json" style="display:none;" onchange="restoreJSON(event)">
@@ -251,7 +500,6 @@
             </div>
         </main>
 
-        <!-- Bottom Nav (Mobile) -->
         <nav class="bottom-nav">
             <div class="nav-item" onclick="switchTab('tools')" id="nav-tools"><i class="fas fa-bars"></i> بیشتر</div>
             <div class="nav-item" onclick="switchTab('customers')" id="nav-customers"><i class="fas fa-users"></i> مشتریان</div>
@@ -274,7 +522,7 @@
                     <button type="button" class="form-tab" data-tab="finance">مالی و قرارداد</button>
                     <button type="button" class="form-tab" data-tab="status">وضعیت و اختصاصی</button>
                 </div>
-                <!-- Form Tabs Content (Same as previous version) -->
+                
                 <div class="tab-pane active" id="tab-personal">
                     <div class="form-grid">
                         <div class="form-group"><label>نام <span class="req">*</span></label><input type="text" id="e-name"><div class="form-error" id="err-name"></div></div>
@@ -282,13 +530,14 @@
                         <div class="form-group"><label>نام لاتین</label><input type="text" id="e-latinName" dir="ltr"></div>
                         <div class="form-group"><label>نام پدر</label><input type="text" id="e-father"></div>
                         <div class="form-group"><label>نام مادر</label><input type="text" id="e-mother"></div>
-                        <div class="form-group"><label>تاریخ تولد</label><input type="date" id="e-dateOfBirth" dir="ltr" oninput="updateAgeDisplay()"></div>
+                        <div class="form-group"><label>تاریخ تولد</label><input type="date" id="e-dateOfBirth" dir="ltr" onchange="updateAgeDisplay()"></div>
                         <div class="form-group"><label>سن</label><input type="text" id="e-age-display" readonly style="background:var(--bg-soft);"></div>
                         <div class="form-group"><label>ولایت / شهر</label><input type="text" id="e-province"></div>
                         <div class="form-group"><label>وضعیت تأهل</label><select id="e-maritalStatus"><option value="">—</option><option>مجرد</option><option>متأهل</option><option>مطلق</option><option>بیوه</option></select></div>
                         <div class="form-group"><label>وضعیت وظیفه</label><select id="e-militaryStatus"><option value="">—</option><option>انجام شده</option><option>معاف</option><option>مشمول</option><option>در حال خدمت</option></select></div>
                     </div>
                 </div>
+                
                 <div class="tab-pane" id="tab-docs">
                     <div class="form-grid">
                         <div class="form-group"><label>شماره پاسپورت</label><input type="text" id="e-passport" dir="ltr"><div class="form-error" id="err-passport"></div></div>
@@ -302,23 +551,29 @@
                         <div class="form-group full"><label>آدرس دقیق</label><textarea id="e-address" rows="2"></textarea></div>
                     </div>
                 </div>
+                
                 <div class="tab-pane" id="tab-edu">
                     <div class="form-grid">
                         <div class="form-group">
                             <label>دانشگاه</label>
                             <input type="text" id="e-university" list="uni-list">
-                            <datalist id="uni-list"><option value="Kabul University"><option value="Moscow State University"><option value="Istanbul University"><option value="Ankara University"><option value="Kiev University"></datalist>
+                            <datalist id="uni-list">
+                                <option value="Kabul University"><option value="Moscow State University"><option value="Istanbul University"><option value="Ankara University"><option value="Kiev University"><option value="Delhi University">
+                            </datalist>
                         </div>
                         <div class="form-group">
                             <label>رشته تحصیلی</label>
                             <input type="text" id="e-major" list="major-list">
-                            <datalist id="major-list"><option value="پزشکی"><option value="مهندسی IT"><option value="حقوق"><option value="اقتصاد"><option value="ادبیات"></datalist>
+                            <datalist id="major-list">
+                                <option value="پزشکی"><option value="مهندسی IT"><option value="حقوق"><option value="اقتصاد"><option value="ادبیات">
+                            </datalist>
                         </div>
                         <div class="form-group"><label>مقطع</label><select id="e-degree"><option value="">—</option><option>بکلوریا</option><option>لیسانس</option><option>ماستری</option><option>دکترا</option></select></div>
                         <div class="form-group"><label>سمستر / سال</label><input type="text" id="e-semester"></div>
                         <div class="form-group"><label>مدرک زبان</label><input type="text" id="e-languageCert" placeholder="IELTS 6.5 …"></div>
                     </div>
                 </div>
+                
                 <div class="tab-pane" id="tab-finance">
                     <div class="form-grid">
                         <div class="form-group"><label>شماره قرارداد</label><input type="text" id="e-contractNo" dir="ltr"></div>
@@ -330,6 +585,7 @@
                         <div class="form-group"><label>کارمند مسئول</label><input type="text" id="e-assignedEmployee"></div>
                     </div>
                 </div>
+                
                 <div class="tab-pane" id="tab-status">
                     <div class="form-grid">
                         <div class="form-group"><label>وضعیت</label><select id="e-status"><option value="issued">صادر شده</option><option value="processing" selected>در حال بررسی</option><option value="rejected">رد شده</option><option value="canceled">کنسلی</option></select></div>
@@ -363,14 +619,13 @@
                     <button class="btn-primary green" onclick="openAddUserForm()"><i class="fas fa-plus"></i> کاربر جدید</button>
                 </div>
                 
-                <!-- Form to Add/Edit User -->
                 <div id="user-form-box" style="display:none; background:var(--bg-soft); padding:15px; border-radius:8px; margin-bottom:15px; border:1px solid var(--border-color);">
                     <h5 id="user-form-title" style="margin-bottom:10px; color:var(--maroon);">افزودن کاربر</h5>
                     <input type="hidden" id="admin-user-uid">
                     <div class="form-grid">
                         <div class="form-group"><label>نام و تخلص</label><input type="text" id="admin-user-name"></div>
                         <div class="form-group"><label>ایمیل</label><input type="email" id="admin-user-email" dir="ltr"></div>
-                        <div class="form-group" id="pwd-group"><label>رمز عبور (حداقل ۶ کاراکتر)</label><input type="password" id="admin-user-password" dir="ltr"></div>
+                        <div class="form-group" id="pwd-group"><label>رمز عبور</label><input type="password" id="admin-user-password" dir="ltr"></div>
                     </div>
                     <div style="margin-top:10px; display:flex; gap:10px;">
                         <button class="btn-primary" onclick="saveUser()"><i class="fas fa-save"></i> ذخیره کاربر</button>
@@ -380,9 +635,7 @@
 
                 <div class="table-responsive">
                     <table style="min-width: 100%;">
-                        <thead>
-                            <tr><th>نام</th><th>ایمیل</th><th>تاریخ ایجاد</th><th>عملیات</th></tr>
-                        </thead>
+                        <thead><tr><th>نام</th><th>ایمیل</th><th>تاریخ ایجاد</th><th>عملیات</th></tr></thead>
                         <tbody id="admin-users-body"></tbody>
                     </table>
                 </div>
@@ -417,7 +670,7 @@
                     <button class="btn-secondary" style="font-size:0.75rem; padding:6px 10px;" onclick="toggleExportAll(true)">انتخاب همه</button>
                     <button class="btn-secondary" style="font-size:0.75rem; padding:6px 10px; background:var(--gray);" onclick="toggleExportAll(false)">هیچ‌کدام</button>
                 </div>
-                <div id="export-groups"></div>
+                <div id="export-groups" class="form-grid" style="grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));"></div>
             </div>
             <div class="modal-footer"><button class="btn-primary green" onclick="exportExcel()"><i class="fas fa-download"></i> دانلود فایل</button></div>
         </div>
@@ -432,9 +685,768 @@
         </div>
     </div>
 
-    <!-- Toasts -->
-    <div class="toast-container" id="toast-container"></div>
+    <!-- ═════════ FIREBASE SCRIPT ═════════ -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence, createUserWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+        import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp, writeBatch, getDocs, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    <script type="module" src="app.js"></script>
+        /* ═════════ FIREBASE CONFIG ═════════ */
+        const firebaseConfig = {
+            apiKey: "AIzaSyBS8YVUXHjTocsc6pdMmFWRqD_fHtuB1ag",
+            authDomain: "geo-manegment-system.firebaseapp.com",
+            projectId: "geo-manegment-system",
+            storageBucket: "geo-manegment-system.firebasestorage.app",
+            messagingSenderId: "890643009118",
+            appId: "1:890643009118:web:e83d8e25ae23c17f776ecf"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const CUSTOMERS_COL = collection(db, 'customers');
+        const USERS_COL = collection(db, 'users');
+
+        // ⚠️ توجه: ایمیل ادمین را اینجا تنظیم کنید
+        const ADMIN_EMAIL = "hussaini2060@gmail.com"; 
+        
+        // Secondary App برای ساخت کاربر جدید بدون خارج شدن ادمین
+        const secondaryApp = initializeApp(firebaseConfig, "Secondary");
+        const secondaryAuth = getAuth(secondaryApp);
+
+        /* ═════════ STATE ═════════ */
+        const STORAGE = { settings: 'geo_settings_v4', notes: 'geo_notes_v1', theme: 'geo_theme_v1' };
+        const STATUS_LABELS = { issued: 'صادر شده', processing: 'در حال بررسی', rejected: 'رد شده', canceled: 'کنسلی' };
+
+        let customers = [];
+        let filters = { search: '', status: 'all', sortKey: 'createdAt', sortDir: 'desc', page: 1, perPage: 25 };
+        let editingId = null, viewingId = null, currentTab = 'home';
+        let unsubCustomers = null;
+        let currentUser = null;
+        let clickCount = 0, clickTimer = null;
+        let chart1, chart2, chart3;
+
+        /* ═════════ UTILS ═════════ */
+        const $ = id => document.getElementById(id);
+        window.esc = function(s) { if (s == null) return ''; return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); };
+        window.formatUSD = function(n) { n = parseFloat(n) || 0; return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 }); };
+        window.formatNum = function(n) { return (parseFloat(n) || 0).toLocaleString('fa-IR'); };
+        
+        window.getPersianDate = function(input) {
+            if (!input) return '—';
+            const d = input instanceof Date ? input : new Date(input);
+            if (isNaN(d.getTime())) return '—';
+            try { return new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); }
+            catch { return d.toISOString().slice(0, 10); }
+        };
+        window.toISO = function(ts) {
+            if (!ts) return null;
+            if (ts.toDate) return ts.toDate().toISOString();
+            return new Date(ts).toISOString();
+        };
+        window.calcAge = function(dob) {
+            if (!dob) return null;
+            const d = new Date(dob);
+            if (isNaN(d.getTime())) return null;
+            const t = new Date();
+            let age = t.getFullYear() - d.getFullYear();
+            const m = t.getMonth() - d.getMonth();
+            if (m < 0 || (m === 0 && t.getDate() < d.getDate())) age--;
+            return age;
+        };
+        
+        window.showToast = function(msg, type = 'success') {
+            const t = document.createElement('div');
+            t.className = 'toast ' + type;
+            const icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle' };
+            const colors = { success: 'var(--green)', error: 'var(--red)', info: 'var(--blue)' };
+            t.innerHTML = `<i class="fas ${icons[type] || icons.info}" style="color:${colors[type] || colors.info}"></i> <span>${esc(msg)}</span>`;
+            $('toast-container').appendChild(t);
+            setTimeout(() => { t.style.opacity = '0'; t.style.transition = '0.3s'; setTimeout(() => t.remove(), 300); }, 2800);
+        };
+        
+        window.openModal = function(id) { $(id).classList.add('active'); };
+        window.closeModal = function(id) { $(id).classList.remove('active'); };
+        window.confirmAction = function(title, msg, cb) { 
+            $('confirm-title').innerText = title; 
+            $('confirm-message').innerText = msg; 
+            $('confirm-yes-btn').onclick = () => { closeModal('confirm-modal'); cb(); }; 
+            openModal('confirm-modal'); 
+        };
+
+        /* ═════════ THEME & UI HELPERS ═════════ */
+        window.setTheme = function(t) { 
+            document.documentElement.setAttribute('data-theme', t); 
+            $('theme-icon').className = 'fas fa-' + (t === 'dark' ? 'sun' : 'moon'); 
+            localStorage.setItem(STORAGE.theme, t); 
+            $('theme-btn-light').classList.toggle('active', t==='light'); 
+            $('theme-btn-dark').classList.toggle('active', t==='dark'); 
+        };
+        window.toggleTheme = function() { 
+            const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; 
+            setTheme(t); 
+        };
+        
+        window.togglePassword = function() {
+            const inp = $('login-password');
+            const icon = $('pw-icon');
+            if (inp.type === 'password') { inp.type = 'text'; icon.className = 'fas fa-eye-slash'; }
+            else { inp.type = 'password'; icon.className = 'fas fa-eye'; }
+        };
+
+        window.updateAgeDisplay = function() {
+            const dob = $('e-dateOfBirth').value;
+            const age = calcAge(dob);
+            $('e-age-display').value = age !== null ? formatNum(age) + ' سال' : '—';
+        };
+        window.onRateChange = function() {
+            const r = parseFloat($('rate-input').value);
+            if (r > 0) { convertFromAFN(); convertFromUSD(); }
+        };
+        window.convertFromAFN = function() {
+            const afn = parseFloat($('afn-input').value) || 0;
+            const rate = parseFloat($('rate-input').value) || 70;
+            $('usd-output').value = afn > 0 ? (afn / rate).toFixed(2) + ' USD' : '';
+        };
+        window.convertFromUSD = function() {
+            const usd = parseFloat($('usd-input').value) || 0;
+            const rate = parseFloat($('rate-input').value) || 70;
+            $('afn-output').value = usd > 0 ? (usd * rate).toFixed(2) + ' AFN' : '';
+        };
+
+        /* ═════════ AUTH & USER ═════════ */
+        setPersistence(auth, browserLocalPersistence).catch(console.warn);
+
+        $('login-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            const btn = $('login-btn');
+            btn.disabled = true;
+            $('login-error').innerText = '';
+            try {
+                await signInWithEmailAndPassword(auth, $('login-email').value, $('login-password').value);
+            } catch (e) {
+                $('login-error').innerText = 'ایمیل یا رمز عبور نادرست است.';
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        window.logout = function() {
+            confirmAction('خروج', 'آیا از حساب خود خارج می‌شوید؟', async () => { await signOut(auth); });
+        };
+
+        onAuthStateChanged(auth, user => {
+            $('loading-screen').style.display = 'none';
+            if (user) {
+                currentUser = user;
+                $('login-screen').style.display = 'none';
+                $('app-container').style.display = 'flex';
+                
+                getDocs(query(USERS_COL)).then(snap => {
+                    const uDoc = snap.docs.find(d => d.data().email === user.email);
+                    const name = uDoc ? uDoc.data().name : (user.email === ADMIN_EMAIL ? 'مدیر سیستم' : 'کاربر');
+                    $('current-user-name').innerText = name;
+                }).catch(() => {
+                     $('current-user-name').innerText = user.email.split('@')[0];
+                });
+
+                subscribeCustomers();
+                initApp();
+            } else {
+                currentUser = null;
+                $('login-screen').style.display = 'flex';
+                $('app-container').style.display = 'none';
+                if (unsubCustomers) { unsubCustomers(); unsubCustomers = null; }
+                customers = [];
+            }
+        });
+
+        /* ═════════ SECRET ADMIN TRIGGER (7 Clicks) ═════════ */
+        $('secret-trigger').addEventListener('click', () => {
+            clearTimeout(clickTimer);
+            clickCount++;
+            clickTimer = setTimeout(() => { clickCount = 0; }, 1000); // Reset after 1s
+            if (clickCount === 7) {
+                clickCount = 0;
+                if (currentUser && currentUser.email === ADMIN_EMAIL) {
+                    openAdminPanel();
+                } else {
+                    showToast('شما دسترسی ندارید!', 'error');
+                }
+            }
+        });
+
+        /* ═════════ ADMIN PANEL LOGIC ═════════ */
+        let adminUsers = [];
+        window.openAdminPanel = function() {
+            openModal('admin-modal');
+            $('user-form-box').style.display = 'none';
+            loadAdminUsers();
+        }
+
+        async function loadAdminUsers() {
+            const tbody = $('admin-users-body');
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">در حال بارگذاری...</td></tr>';
+            try {
+                const snap = await getDocs(query(USERS_COL, orderBy('createdAt', 'desc')));
+                adminUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                if (adminUsers.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">هیچ کاربری یافت نشد.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = adminUsers.map(u => `
+                    <tr>
+                        <td>${esc(u.name)} ${u.email === ADMIN_EMAIL ? '👑' : ''}</td>
+                        <td dir="ltr">${esc(u.email)}</td>
+                        <td>${getPersianDate(u.createdAt)}</td>
+                        <td>
+                            <button class="btn-action edit" onclick="editUser('${u.id}')"><i class="fas fa-edit"></i></button>
+                            <button class="btn-action" onclick="resetUserPassword('${u.email}')" title="تغییر رمز"><i class="fas fa-key" style="color:var(--gold)"></i></button>
+                            ${u.email !== ADMIN_EMAIL ? `<button class="btn-action delete" onclick="deleteUser('${u.id}')"><i class="fas fa-trash"></i></button>` : ''}
+                        </td>
+                    </tr>
+                `).join('');
+            } catch(e) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--red);">خطا در خواندن اطلاعات</td></tr>';
+            }
+        }
+
+        window.openAddUserForm = function() {
+            $('user-form-title').innerText = 'افزودن کاربر جدید';
+            $('admin-user-uid').value = '';
+            $('admin-user-name').value = '';
+            $('admin-user-email').value = '';
+            $('admin-user-email').disabled = false;
+            $('admin-user-password').value = '';
+            $('pwd-group').style.display = 'block';
+            $('user-form-box').style.display = 'block';
+        };
+
+        window.editUser = function(id) {
+            const u = adminUsers.find(x => x.id === id);
+            if(!u) return;
+            $('user-form-title').innerText = 'ویرایش نام کاربر';
+            $('admin-user-uid').value = u.id;
+            $('admin-user-name').value = u.name;
+            $('admin-user-email').value = u.email;
+            $('admin-user-email').disabled = true;
+            $('pwd-group').style.display = 'none';
+            $('user-form-box').style.display = 'block';
+        };
+
+        window.saveUser = async function() {
+            const uid = $('admin-user-uid').value;
+            const name = $('admin-user-name').value.trim();
+            const email = $('admin-user-email').value.trim();
+            const password = $('admin-user-password').value;
+
+            if (!name || !email) return showToast('نام و ایمیل الزامی است', 'error');
+
+            try {
+                if (uid) {
+                    await updateDoc(doc(db, 'users', uid), { name });
+                    showToast('اطلاعات کاربر ویرایش شد');
+                } else {
+                    if (password.length < 6) return showToast('رمز عبور باید حداقل ۶ کاراکتر باشد', 'error');
+                    const userCredential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+                    const newUid = userCredential.user.uid;
+                    
+                    await setDoc(doc(db, 'users', newUid), {
+                        email: email,
+                        name: name,
+                        role: email === ADMIN_EMAIL ? 'admin' : 'staff',
+                        createdAt: serverTimestamp()
+                    });
+                    
+                    await signOut(secondaryAuth);
+                    showToast('کاربر جدید ساخته شد');
+                }
+                $('user-form-box').style.display = 'none';
+                loadAdminUsers();
+            } catch (e) {
+                showToast('خطا: ' + (e.code || e.message), 'error');
+            }
+        };
+
+        window.deleteUser = function(id) {
+            confirmAction('حذف کاربر', 'آیا مطمئن هستید؟ این کاربر دیگر دسترسی نخواهد داشت.', async () => {
+                try {
+                    await deleteDoc(doc(db, 'users', id));
+                    showToast('کاربر حذف شد');
+                    loadAdminUsers();
+                } catch(e) { showToast('خطا در حذف', 'error'); }
+            });
+        };
+
+        window.resetUserPassword = async function(email) {
+            try {
+                await sendPasswordResetEmail(auth, email);
+                showToast(`لینک تغییر رمز به ${email} ارسال شد`, 'info');
+            } catch (e) { showToast('خطا: ' + e.message, 'error'); }
+        };
+
+        /* ═════════ CUSTOMERS LOGIC ═════════ */
+        function subscribeCustomers() {
+            if (unsubCustomers) unsubCustomers();
+            const q = query(CUSTOMERS_COL, orderBy('createdAt', 'desc'));
+            unsubCustomers = onSnapshot(q, snapshot => {
+                customers = snapshot.docs.map(d => {
+                    const data = d.data();
+                    return { ...data, id: d.id, createdAt: toISO(data.createdAt) };
+                });
+                renderAll();
+            }, err => {
+                showToast('خطا در اتصال به دیتابیس', 'error');
+            });
+        }
+
+        function renderAll() {
+            renderStats();
+            renderTable();
+            populateWaDropdown();
+            if (currentTab === 'home') renderHomeCharts();
+            if (currentTab === 'reports') renderReports();
+        }
+
+        function renderStats() {
+            $('stat-total').innerText = formatNum(customers.length);
+            $('stat-issued').innerText = formatNum(customers.filter(c => c.status === 'issued').length);
+            $('stat-process').innerText = formatNum(customers.filter(c => c.status === 'processing').length);
+            $('stat-rejected').innerText = formatNum(customers.filter(c => c.status === 'rejected').length);
+            $('stat-canceled').innerText = formatNum(customers.filter(c => c.status === 'canceled').length);
+        }
+
+        function getFilteredCustomers() {
+            let arr = customers.slice();
+            if (filters.search) {
+                const q = filters.search;
+                arr = arr.filter(c => (c.name||'').toLowerCase().includes(q) || (c.lastName||'').toLowerCase().includes(q) || (c.passport||'').toLowerCase().includes(q) || (c.phone||'').toLowerCase().includes(q));
+            }
+            if (filters.status !== 'all') arr = arr.filter(c => c.status === filters.status);
+            return arr;
+        }
+
+        function renderTable() {
+            const arr = getFilteredCustomers();
+            const perPage = filters.perPage === 'all' ? arr.length : filters.perPage;
+            const totalPages = Math.max(1, Math.ceil(arr.length / perPage));
+            if (filters.page > totalPages) filters.page = totalPages;
+            const start = (filters.page - 1) * perPage;
+            const pageData = arr.slice(start, start + perPage);
+
+            const tbody = $('table-body');
+            if (pageData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="40" class="empty-state">مشتری‌ای یافت نشد.</td></tr>';
+            } else {
+                tbody.innerHTML = pageData.map(c => {
+                    const remain = (parseFloat(c.total) || 0) - (parseFloat(c.paid) || 0);
+                    const sid = `'${c.id}'`;
+                    return `<tr>
+                        <td style="font-weight:bold;">${esc(c.name)}</td><td>${esc(c.lastName)}</td><td>${esc(c.father)}</td><td>${esc(c.mother)}</td><td dir="ltr">${esc(c.latinName)}</td>
+                        <td>${c.dateOfBirth ? getPersianDate(c.dateOfBirth) : '—'}</td><td>${calcAge(c.dateOfBirth) || '—'}</td><td>${esc(c.province)}</td><td>${esc(c.maritalStatus)}</td><td>${esc(c.militaryStatus)}</td>
+                        <td dir="ltr">${esc(c.passport)}</td><td>${c.passportIssueDate ? getPersianDate(c.passportIssueDate) : '—'}</td><td>${c.passportExpiryDate ? getPersianDate(c.passportExpiryDate) : '—'}</td>
+                        <td dir="ltr">${esc(c.tazkira)}</td><td dir="ltr">${esc(c.codeAdab)}</td><td dir="ltr">${esc(c.phone)}</td><td dir="ltr">${esc(c.phone2)}</td>
+                        <td dir="ltr">${esc(c.email)}</td><td>${esc(c.address)}</td><td>${esc(c.university)}</td><td>${esc(c.major)}</td><td>${esc(c.degree)}</td><td>${esc(c.semester)}</td><td>${esc(c.languageCert)}</td>
+                        <td>${esc(c.contractNo)}</td><td>${esc(c.billNo)}</td><td>${c.startDate ? getPersianDate(c.startDate) : '—'}</td><td>${c.duration || '—'} روز</td>
+                        <td>${formatUSD(c.total)}</td><td class="money-pos">${formatUSD(c.paid)}</td><td class="${remain > 0 ? 'money-neg' : 'money-pos'}">${formatUSD(remain)}</td>
+                        <td>${esc(c.assignedEmployee)}</td><td><span class="badge b-${c.status === 'processing' ? 'process' : c.status === 'issued' ? 'issued' : c.status === 'rejected' ? 'rejected' : 'canceled'}">${STATUS_LABELS[c.status] || c.status}</span></td>
+                        <td>${c.lastStatusUpdate ? getPersianDate(c.lastStatusUpdate) : '—'}</td><td>${esc(c.notes)}</td>
+                        <td>${esc(c.folderName)}</td><td>${esc(c.customField1)}</td><td>${esc(c.customField2)}</td><td>${esc(c.customField3)}</td>
+                        <td>
+                            <button class="btn-action view" onclick="openView(${sid})"><i class="fas fa-eye"></i></button>
+                            <button class="btn-action edit" onclick="openEditModal(${sid})"><i class="fas fa-edit"></i></button>
+                            <button class="btn-action delete" onclick="deleteCustomer(${sid})"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+                }).join('');
+            }
+
+            $('pagination').innerHTML = `<button class="page-btn" ${filters.page === 1 ? 'disabled' : ''} onclick="goPage(${filters.page - 1})">قبلی</button>
+                <span class="page-info">صفحه ${formatNum(filters.page)} از ${formatNum(totalPages)}</span>
+                <button class="page-btn" ${filters.page === totalPages ? 'disabled' : ''} onclick="goPage(${filters.page + 1})">بعدی</button>`;
+        }
+
+        const EDIT_FIELDS = ['name','lastName','latinName','father','mother','dateOfBirth','province','maritalStatus','militaryStatus','passport','passportIssueDate','passportExpiryDate','tazkira','codeAdab','phone','phone2','email','address','university','major','degree','semester','languageCert','contractNo','billNo','startDate','duration','total','paid','assignedEmployee','status','lastStatusUpdate','notes','folderName','customField1','customField2','customField3'];
+
+        window.openEditModal = function(id = null) {
+            editingId = id;
+            document.querySelectorAll('.form-error').forEach(el => el.innerText = '');
+            if (id) {
+                const c = customers.find(x => x.id === id);
+                $('edit-modal-title').innerText = 'ویرایش اطلاعات مشتری';
+                $('edit-id').value = c.id;
+                EDIT_FIELDS.forEach(k => { const el = $('e-' + k); if (el) el.value = c[k] || ''; });
+            } else {
+                $('edit-modal-title').innerText = 'ثبت مشتری جدید';
+                $('edit-id').value = '';
+                EDIT_FIELDS.forEach(k => { const el = $('e-' + k); if (el) el.value = ''; });
+                $('e-duration').value = 60;
+                $('e-startDate').value = new Date().toISOString().slice(0, 10);
+                $('e-lastStatusUpdate').value = new Date().toISOString().slice(0, 10);
+            }
+            updateAgeDisplay();
+            openModal('edit-modal');
+        };
+
+        function validateForm() {
+            let ok = true;
+            const setErr = (k, m) => { const e = $('err-' + k); if (e) { e.innerText = m; ok = false; } };
+            ['name','lastName','total','paid','duration','passport','tazkira','phone'].forEach(k => { const e = $('err-' + k); if(e) e.innerText=''; });
+
+            if (!$('e-name').value.trim()) setErr('name', 'نام الزامی است');
+            if (!$('e-lastName').value.trim()) setErr('lastName', 'تخلص الزامی است');
+            const total = parseFloat($('e-total').value), paid = parseFloat($('e-paid').value);
+            if (isNaN(total) || isNaN(paid) || paid > total) setErr('paid', 'مبالغ نامعتبر است');
+            
+            const passport = $('e-passport').value.trim();
+            const tazkira = $('e-tazkira').value.trim();
+            const phone = $('e-phone').value.trim();
+            if (passport && customers.some(c => c.id !== editingId && c.passport === passport)) setErr('passport', 'این پاسپورت تکراری است');
+            if (tazkira && customers.some(c => c.id !== editingId && c.tazkira === tazkira)) setErr('tazkira', 'این تذکره تکراری است');
+            if (phone && customers.some(c => c.id !== editingId && c.phone === phone)) setErr('phone', 'این تماس تکراری است');
+
+            return ok;
+        }
+
+        window.saveCustomer = async function() {
+            if (!validateForm()) { showToast('خطاهای فرم را برطرف کنید', 'error'); return; }
+            const g = k => $('e-' + k).value;
+            const status = g('status');
+            const oldC = editingId ? customers.find(c => c.id === editingId) : null;
+            
+            const data = {};
+            EDIT_FIELDS.forEach(k => { data[k] = ['total','paid','duration'].includes(k) ? (parseFloat(g(k)) || 0) : g(k).trim(); });
+
+            if (oldC && oldC.status !== status) {
+                data.lastStatusUpdate = new Date().toISOString().slice(0, 10);
+                data.history = [...(oldC.history || []), { from: oldC.status, to: status, date: new Date().toISOString(), user: currentUser.email }];
+            }
+
+            try {
+                if (editingId) await updateDoc(doc(db, 'customers', editingId), data);
+                else await addDoc(CUSTOMERS_COL, { ...data, createdAt: serverTimestamp() });
+                closeModal('edit-modal');
+                showToast('ذخیره شد');
+            } catch (e) { showToast('خطا در ذخیره‌سازی', 'error'); }
+        };
+
+        window.deleteCustomer = function(id) {
+            confirmAction('حذف', 'آیا مطمئن هستید؟', async () => { await deleteDoc(doc(db, 'customers', id)); showToast('حذف شد', 'error'); });
+        };
+
+        /* ═════════ REPORTS & CHARTS ═════════ */
+        function renderHomeCharts() {
+            const s = $('home-status-chart'), f = $('home-finance-chart');
+            if (chart1) chart1.destroy(); if (chart2) chart2.destroy();
+            if(!s || !f) return;
+            
+            chart1 = new Chart(s, { 
+                type: 'doughnut', 
+                data: { 
+                    labels: ['صادر','بررسی','رد','کنسل'], 
+                    datasets: [{ data: [
+                        customers.filter(c=>c.status==='issued').length, 
+                        customers.filter(c=>c.status==='processing').length, 
+                        customers.filter(c=>c.status==='rejected').length, 
+                        customers.filter(c=>c.status==='canceled').length
+                    ], backgroundColor: ['#2b5a45','#c3a06c','#dc2626','#888'] }] 
+                }, 
+                options: { cutout: '60%', plugins: { legend: { position: 'bottom' } } } 
+            });
+            
+            const tm = customers.reduce((a,b)=>a+(parseFloat(b.total)||0),0), pm = customers.reduce((a,b)=>a+(parseFloat(b.paid)||0),0);
+            chart2 = new Chart(f, { 
+                type: 'bar', 
+                data: { labels: ['کل','پرداخت','باقی'], datasets: [{ data: [tm,pm,tm-pm], backgroundColor: ['#c3a06c','#2b5a45','#dc2626'], borderRadius: 6 }] }, 
+                options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } 
+            });
+        }
+
+        function renderReports() {
+            const totalM = customers.reduce((s, c) => s + (parseFloat(c.total) || 0), 0);
+            const paidM = customers.reduce((s, c) => s + (parseFloat(c.paid) || 0), 0);
+            
+            $('rep-total').innerText = formatNum(customers.length);
+            $('rep-total-money').innerText = formatUSD(totalM);
+            $('rep-paid-money').innerText = formatUSD(paidM);
+            $('rep-remain-money').innerText = formatUSD(totalM - paidM);
+
+            const today = new Date();
+            const warnings = customers.map(c => {
+                if(!c.startDate || !c.duration) return null;
+                const end = new Date(c.startDate);
+                end.setDate(end.getDate() + parseInt(c.duration));
+                const diff = Math.ceil((end - today) / (1000 * 60 * 60 * 24));
+                return { ...c, diff };
+            }).filter(c => c && c.diff <= 10).sort((a,b) => a.diff - b.diff);
+
+            const wb = $('warning-body');
+            if (warnings.length === 0) {
+                wb.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--green);padding:20px;">هیچ قراردادی در وضعیت هشدار نیست ✅</td></tr>';
+            } else {
+                wb.innerHTML = warnings.map(c => {
+                    const color = c.diff < 0 ? 'var(--red)' : (c.diff <= 3 ? 'var(--red)' : 'var(--gold)');
+                    const text = c.diff < 0 ? `منقضی (${formatNum(Math.abs(c.diff))} روز پیش)` : `${formatNum(c.diff)} روز مانده`;
+                    return `<tr><td>${esc(c.name)} ${esc(c.lastName)}</td><td>${esc(c.contractNo) || '—'}</td><td style="color:${color};font-weight:bold;">${text}</td></tr>`;
+                }).join('');
+            }
+
+            const stx = $('report-status-chart');
+            if (stx) {
+                if (chart3) chart3.destroy();
+                chart3 = new Chart(stx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['صادر شده', 'در حال بررسی', 'رد شده', 'کنسلی'],
+                        datasets: [{ data: [
+                            customers.filter(c => c.status === 'issued').length,
+                            customers.filter(c => c.status === 'processing').length,
+                            customers.filter(c => c.status === 'rejected').length,
+                            customers.filter(c => c.status === 'canceled').length
+                        ], backgroundColor: ['#2b5a45', '#c3a06c', '#dc2626', '#888888'], borderWidth: 0 }]
+                    },
+                    options: { cutout: '62%', plugins: { legend: { position: 'bottom' } } }
+                });
+            }
+        }
+
+        /* ═════════ VIEW & PDF/WORD ═════════ */
+        window.openView = function(id) {
+            const c = customers.find(x => x.id === id);
+            viewingId = id;
+            $('view-title').innerText = `${c.name} ${c.lastName}`;
+            const remain = (parseFloat(c.total) || 0) - (parseFloat(c.paid) || 0);
+            
+            const sections = [
+                { title: 'شخصی', rows: [['نام', c.name], ['تخلص', c.lastName], ['نام لاتین', c.latinName], ['پدر', c.father], ['مادر', c.mother], ['ولایت', c.province]] },
+                { title: 'مدارک', rows: [['پاسپورت', c.passport], ['تذکره', c.tazkira], ['کد ادب', c.codeAdab], ['تماس', c.phone], ['تماس ۲', c.phone2], ['ایمیل', c.email], ['آدرس', c.address]] },
+                { title: 'تحصیلی', rows: [['دانشگاه', c.university], ['رشته', c.major], ['مقطع', c.degree], ['مدرک زبان', c.languageCert]] },
+                { title: 'مالی', rows: [['قرارداد', c.contractNo], ['شروع', getPersianDate(c.startDate)], ['مدت', c.duration + ' روز'], ['کل', formatUSD(c.total)], ['پرداختی', formatUSD(c.paid)], ['باقی', formatUSD(remain)]] },
+                { title: 'اختصاصی', rows: [['پوشه', c.folderName], ['فیلد ۱', c.customField1], ['فیلد ۲', c.customField2], ['فیلد ۳', c.customField3]] }
+            ];
+
+            let html = sections.map(sec => `<div class="detail-section"><h4>${sec.title}</h4>${sec.rows.map(([k,v]) => `<div class="detail-row"><span>${k}</span><span>${esc(v) || '—'}</span></div>`).join('')}</div>`).join('');
+            $('view-body').innerHTML = html;
+            openModal('view-modal');
+        };
+        window.editFromView = function() { closeModal('view-modal'); if (viewingId) openEditModal(viewingId); };
+
+        window.exportPDF = function() {
+            const c = customers.find(x => x.id === viewingId);
+            html2pdf().from($('view-body')).set({ filename: `GEO_${c.name}.pdf`, jsPDF: { format: 'a4' } }).save();
+        };
+        window.exportWord = function() {
+            const c = customers.find(x => x.id === viewingId);
+            const html = `<html dir="rtl"><body>${$('view-body').innerHTML}</body></html>`;
+            const url = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(html);
+            const a = document.createElement('a'); a.href = url; a.download = `GEO_${c.name}.doc`; a.click();
+        };
+
+        /* ═════════ EXCEL EXPORT/IMPORT ═════════ */
+        const EXPORT_COLS = [
+            { key: 'name', label: 'نام' }, { key: 'lastName', label: 'تخلص' }, { key: 'father', label: 'نام پدر' }, { key: 'mother', label: 'نام مادر' },
+            { key: 'latinName', label: 'نام لاتین' }, { key: 'passport', label: 'پاسپورت' }, { key: 'tazkira', label: 'تذکره' },
+            { key: 'phone', label: 'تماس ۱' }, { key: 'phone2', label: 'تماس ۲' }, { key: 'email', label: 'ایمیل' },
+            { key: 'university', label: 'دانشگاه' }, { key: 'major', label: 'رشته' }, { key: 'total', label: 'مبلغ کل' },
+            { key: 'paid', label: 'پرداختی' }, { key: 'status', label: 'وضعیت' }, { key: 'folderName', label: 'پوشه' },
+            { key: 'customField1', label: 'فیلد ۱' }, { key: 'customField2', label: 'فیلد ۲' }, { key: 'customField3', label: 'فیلد ۳' }
+        ];
+
+        window.openExportModal = function() {
+            const div = $('export-groups');
+            div.innerHTML = EXPORT_COLS.map(c => `
+                <label class="checkbox-item"><input type="checkbox" value="${c.key}" checked> ${c.label}</label>
+            `).join('');
+            openModal('export-modal');
+        };
+        window.toggleExportAll = function(s) { document.querySelectorAll('#export-groups input').forEach(i => i.checked = s); };
+        window.exportExcel = function() {
+            const selected = Array.from(document.querySelectorAll('#export-groups input:checked')).map(c => c.value);
+            if (selected.length === 0) return showToast('حداقل یک ستون انتخاب کنید', 'error');
+
+            const rows = customers.map(c => {
+                const row = {};
+                EXPORT_COLS.forEach(col => {
+                    if(selected.includes(col.key)) {
+                        if(col.key === 'status') row[col.label] = STATUS_LABELS[c.status] || c.status;
+                        else row[col.label] = c[col.key] || '';
+                    }
+                });
+                return row;
+            });
+            const ws = XLSX.utils.json_to_sheet(rows);
+            ws['!dir'] = 'rtl';
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'GEO');
+            XLSX.writeFile(wb, `GEO_${new Date().toISOString().slice(0,10)}.xlsx`);
+            closeModal('export-modal');
+        };
+
+        window.backupJSON = function() {
+            const payload = { exportedAt: new Date().toISOString(), customers };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `GEO_backup_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+        };
+        window.restoreJSON = function(evt) {
+            const file = evt.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async e => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!data.customers || !Array.isArray(data.customers)) throw new Error();
+                    confirmAction('بازیابی', `تمام داده‌های فعلی (${customers.length} مشتری) با ${data.customers.length} مشتری از فایل جایگزین می‌شود.`, async () => {
+                        const snap = await getDocs(CUSTOMERS_COL);
+                        const batch = writeBatch(db);
+                        snap.docs.forEach(d => batch.delete(d.ref));
+                        await batch.commit();
+                        
+                        for (let i = 0; i < data.customers.length; i += 400) {
+                            const chunk = data.customers.slice(i, i + 400);
+                            const b = writeBatch(db);
+                            chunk.forEach(c => {
+                                const { id, createdAt, ...rest } = c;
+                                b.set(doc(CUSTOMERS_COL), { ...rest, createdAt: serverTimestamp() });
+                            });
+                            await b.commit();
+                        }
+                        showToast('بازیابی انجام شد');
+                    });
+                } catch { showToast('فایل نامعتبر', 'error'); }
+                evt.target.value = '';
+            };
+            reader.readAsText(file);
+        };
+        window.importExcel = function(evt) {
+            const file = evt.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async e => {
+                try {
+                    const wb = XLSX.read(e.target.result, { type: 'binary' });
+                    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+                    if (!rows.length) return;
+                    const batch = writeBatch(db);
+                    let added = 0;
+                    rows.forEach(r => {
+                        if (r['نام'] && r['تخلص']) {
+                            batch.set(doc(CUSTOMERS_COL), {
+                                name: r['نام'], lastName: r['تخلص'], passport: r['پاسپورت'] || '', phone: r['تماس'] || '',
+                                university: r['دانشگاه'] || '', total: parseFloat(r['مبلغ کل']) || 0, paid: parseFloat(r['پرداختی']) || 0,
+                                status: 'processing', createdAt: serverTimestamp()
+                            });
+                            added++;
+                        }
+                    });
+                    await batch.commit();
+                    showToast(`${added} مشتری وارد شد`, 'success');
+                } catch { showToast('خطا در خواندن فایل', 'error'); }
+                evt.target.value = '';
+            };
+            reader.readAsBinaryString(file);
+        };
+        window.confirmClearAll = function() {
+            confirmAction('حذف همه', `${customers.length} مشتری برای همیشه حذف می‌شوند.`, async () => {
+                const snap = await getDocs(CUSTOMERS_COL);
+                const batch = writeBatch(db);
+                snap.docs.forEach(d => batch.delete(d.ref));
+                await batch.commit();
+                showToast('همه حذف شدند', 'error');
+            });
+        };
+
+        /* ═════════ WHATSAPP GENERATOR ═════════ */
+        const WA_FOOTER = `\n\n──────────────────\n🏢 شرکت مشاوره تحصیلی غرجستان (GEO)\n📍 آدرس: کابل، دشت برچی، قلعه نو، روبروی تالار عروسی بهار سراب، مارکیت نبوت، منزل ۳، دفتر نمبر ۵\n📞 تماس: ۰۷۰۷۸۴۶۲۹۱ | ۰۷۸۴۰۳۰۲۴۰`;
+        const WA_TEMPLATES = {
+            issued: c => `سلام ${c.name} جان، ویزای شما برای دانشگاه ${c.university || 'موردنظر'} صادر گردید. 🎉\nشماره قرارداد: ${c.contractNo || '—'}\nلطفاً جهت تسویه و تحویل ویزا به دفتر مراجعه فرمایید.` + WA_FOOTER,
+            processing: c => `سلام ${c.name} جان، پرونده شما (قرارداد ${c.contractNo || '—'}) در حال بررسی است. ⏳\nبه محض دریافت نتیجه اطلاع خواهیم داد.` + WA_FOOTER,
+            rejected: c => `سلام ${c.name} جان، با تاسف پرونده شما (قرارداد ${c.contractNo || '—'}) نتیجه مطلوب دریافت نکرد. 😔\nلطفاً برای مشاوره جایگزین با ما در تماس باشید.` + WA_FOOTER,
+            missing_docs: c => `سلام ${c.name} جان، جهت پیشبرد پرونده (${c.contractNo || '—'}) نیازمند تکمیل مدارک هستیم. 📄\nلطفاً به دفتر مراجعه فرمایید.` + WA_FOOTER,
+            delay: c => `سلام ${c.name} جان، بابت تاخیر در روند اداری پرونده (${c.contractNo || '—'}) عذرخواهی می‌کنیم. 🙏\nپرونده شما در اولویت است.` + WA_FOOTER,
+            cancelled: c => `سلام ${c.name} جان، لغو پرونده (${c.contractNo || '—'}) تایید گردید.` + WA_FOOTER,
+            address_request: () => `سلام و وقت بخیر. 🌸\nآدرس دقیق دفتر ما:\n📍 کابل، دشت برچی، قلعه نو، روبروی تالار بهار سراب، مارکیت نبوت، منزل ۳.\nمنتظر حضور شما هستیم.` + WA_FOOTER,
+            greeting: () => `سلام و وقت بخیر. 🌸\nبه مجموعه GEO خوش آمدید. جهت مشاوره تحصیلی، سوال خود را بفرمایید.` + WA_FOOTER
+        };
+
+        function populateWaDropdown() {
+            const sel = $('wa-customer');
+            sel.innerHTML = '<option value="custom">-- شماره غیر مشتری --</option>' + customers.map(c => `<option value="${c.id}">${c.name} ${c.lastName}</option>`).join('');
+        }
+        window.onWaCustomerChange = function() {
+            const id = $('wa-customer').value;
+            if (id !== 'custom') {
+                const c = customers.find(x => x.id === id);
+                if (c) $('wa-phone').value = c.phone || '';
+            } else $('wa-phone').value = '';
+            generateWaMessage();
+        };
+        window.generateWaMessage = function() {
+            const id = $('wa-customer').value;
+            const tpl = $('wa-template').value;
+            if (!tpl) { $('wa-preview').value = ''; return; }
+            let c = { name: 'همراه گرامی', university: '', contractNo: '' };
+            if (id !== 'custom') c = customers.find(x => x.id === id) || c;
+            $('wa-preview').value = WA_TEMPLATES[tpl](c);
+        };
+        window.copyWaMessage = function() { const t = $('wa-preview'); if(t.value) { t.select(); document.execCommand('copy'); showToast('کپی شد'); } };
+        window.sendWaMessage = function() {
+            let phone = $('wa-phone').value.replace(/\D/g, '');
+            if (phone.startsWith('0')) phone = '93' + phone.slice(1);
+            if (phone && $('wa-preview').value) window.open(`https://wa.me/${phone}?text=${encodeURIComponent($('wa-preview').value)}`, '_blank');
+        };
+
+        /* ═════════ INIT & NAVIGATION ═════════ */
+        window.switchTab = function(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.main-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            $('view-' + tab)?.classList.add('active');
+            $('nav-' + tab)?.classList.add('active');
+            if (tab === 'customers') renderTable();
+            if (tab === 'home') renderHomeCharts();
+            if (tab === 'reports') renderReports();
+        };
+        window.filterFromStat = function(s) { $('status-filter').value = s; switchTab('customers'); onSearch(); };
+        window.onSearch = function() { filters.search = $('search-input').value.trim().toLowerCase(); filters.status = $('status-filter').value; filters.page = 1; renderTable(); };
+        window.onPerPageChange = function() { 
+            const v = $('perpage-filter').value;
+            filters.perPage = v === 'all' ? 'all' : parseInt(v);
+            filters.page = 1;
+            renderTable();
+        };
+        window.goPage = function(p) { filters.page = p; renderTable(); };
+
+        let calcStr = '';
+        window.calcKey = function(v) {
+            const screen = $('calc-screen');
+            if (v === 'C') { calcStr = ''; screen.innerText = '0'; return; }
+            if (v === '=') { try { calcStr = eval(calcStr).toString(); screen.innerText = calcStr; } catch { screen.innerText = 'خطا'; } return; }
+            if (v === '←') { calcStr = calcStr.slice(0, -1); screen.innerText = calcStr || '0'; return; }
+            calcStr += v; screen.innerText = calcStr;
+        };
+
+        function initApp() {
+            const t = localStorage.getItem(STORAGE.theme) || 'light';
+            setTheme(t);
+            renderAll();
+        }
+
+        /* ═════════ EVENT LISTENERS (Fixing Header Buttons) ═════════ */
+        document.getElementById('theme-toggle-btn').addEventListener('click', toggleTheme);
+        document.getElementById('theme-btn-light').addEventListener('click', () => setTheme('light'));
+        document.getElementById('theme-btn-dark').addEventListener('click', () => setTheme('dark'));
+        document.getElementById('logout-btn').addEventListener('click', logout);
+        document.getElementById('toggle-pw-btn').addEventListener('click', togglePassword);
+        
+        // Attach Tab Listeners for Modal
+        document.querySelectorAll('.form-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.form-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+                tab.classList.add('active');
+                $('tab-' + tab.dataset.tab).classList.add('active');
+            });
+        });
+
+    </script>
 </body>
 </html>
