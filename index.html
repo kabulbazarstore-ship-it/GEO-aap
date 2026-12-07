@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="theme-color" content="#7b1d2b">
+    <meta name="description" content="سیستم جامع مدیریت مشاوره تحصیلی غرجستان (GEO)">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/misc/Farsi-Digits/font-face.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <title>GEO | سیستم جامع مدیریت</title>
+</head>
+<body>
+
+<!-- ═══ Loading ═══ -->
+<div id="loading-screen" class="loading-screen">
+    <div class="spinner"></div>
+    <p>در حال اتصال به سرور…</p>
+</div>
+
+<!-- ═══ Login ═══ -->
+<div id="login-screen" class="login-screen" style="display:none;">
+    <div class="login-card">
+        <div class="login-logo">
+            <i class="fas fa-passport"></i>
+        </div>
+        <h1>GEO</h1>
+        <p class="login-subtitle">سیستم جامع مدیریت مشاوره تحصیلی</p>
+
+        <form id="login-form" class="login-form" autocomplete="on">
+            <div class="login-field">
+                <label for="login-email"><i class="fas fa-envelope"></i> ایمیل</label>
+                <input type="email" id="login-email" placeholder="you@example.com" required autocomplete="username" dir="ltr">
+            </div>
+            <div class="login-field">
+                <label for="login-password"><i class="fas fa-lock"></i> رمز عبور</label>
+                <div class="password-wrap">
+                    <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password" dir="ltr">
+                    <button type="button" class="pw-toggle" onclick="togglePassword()"><i class="fas fa-eye" id="pw-icon"></i></button>
+                </div>
+            </div>
+            <div id="login-error" class="login-error"></div>
+            <button type="submit" class="login-btn" id="login-btn">
+                <span class="btn-text">ورود به سیستم</span>
+                <span class="btn-loader" style="display:none;"><i class="fas fa-circle-notch fa-spin"></i></span>
+            </button>
+        </form>
+
+        <p class="login-footer">© GEO Visa Consultancy — Kabul, Afghanistan</p>
+    </div>
+</div>
+
+<!-- ═══ App ═══ -->
+<div id="app-container" class="app-container" style="display:none;">
+<div class="toast-container" id="toast-container"></div>
+
+<header class="top-header">
+    <div class="header-title">
+        <h2 id="page-title">خانه</h2>
+        <p id="page-date">—</p>
+    </div>
+    <div class="header-actions">
+        <button class="theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()" title="تغییر تم">
+            <i class="fas fa-moon" id="theme-icon"></i>
+        </button>
+        <button class="theme-toggle" onclick="logout()" title="خروج">
+            <i class="fas fa-right-from-bracket"></i>
+        </button>
+    </div>
+</header>
+
+<main id="view-home" class="main-content active">
+    <div class="stats-row">
+        <div class="stat-card"><div class="stat-icon blue"><i class="fas fa-users"></i></div><div class="stat-body"><h4 id="stat-total">0</h4><span>کل مشتریان</span></div></div>
+        <div class="stat-card"><div class="stat-icon green"><i class="fas fa-check-circle"></i></div><div class="stat-body"><h4 id="stat-issued">0</h4><span>صادر شده</span></div></div>
+        <div class="stat-card"><div class="stat-icon gold"><i class="fas fa-spinner"></i></div><div class="stat-body"><h4 id="stat-process">0</h4><span>در حال بررسی</span></div></div>
+        <div class="stat-card"><div class="stat-icon red"><i class="fas fa-times-circle"></i></div><div class="stat-body"><h4 id="stat-rejected">0</h4><span>رد / کنسلی</span></div></div>
+    </div>
+
+    <div class="section-title"><i class="fas fa-th-large"></i> دسترسی سریع</div>
+    <div class="qa-grid">
+        <div class="qa-card" onclick="quickAccess('customers')"><div class="qa-ic blue"><i class="fas fa-users"></i></div><span>مشتریان</span></div>
+        <div class="qa-card" onclick="quickAccess('add')"><div class="qa-ic maroon"><i class="fas fa-user-plus"></i></div><span>ثبت مشتری</span></div>
+        <div class="qa-card" onclick="quickAccess('visa')"><div class="qa-ic green"><i class="fas fa-passport"></i></div><span>پرونده‌های ویزه</span></div>
+        <div class="qa-card" onclick="quickAccess('finance')"><div class="qa-ic gold"><i class="fas fa-money-bill-wave"></i></div><span>امور مالی</span></div>
+        <div class="qa-card" onclick="quickAccess('contracts')"><div class="qa-ic maroon"><i class="fas fa-file-contract"></i></div><span>قراردادها</span></div>
+        <div class="qa-card" onclick="quickAccess('followups')"><div class="qa-ic blue"><i class="fas fa-clock"></i></div><span>پیگیری‌ها</span></div>
+        <div class="qa-card" onclick="quickAccess('whatsapp')"><div class="qa-ic whatsapp"><i class="fab fa-whatsapp"></i></div><span>واتساپ</span></div>
+        <div class="qa-card" onclick="quickAccess('reports')"><div class="qa-ic gold"><i class="fas fa-chart-bar"></i></div><span>گزارش‌ها</span></div>
+        <div class="qa-card" onclick="quickAccess('tools')"><div class="qa-ic green"><i class="fas fa-toolbox"></i></div><span>ابزارها</span></div>
+        <div class="qa-card" onclick="quickAccess('archive')"><div class="qa-ic gray"><i class="fas fa-box-archive"></i></div><span>بایگانی</span></div>
+    </div>
+
+    <div class="mini-charts">
+        <div class="mini-chart-card"><h4><i class="fas fa-pie-chart"></i> آمار کلی</h4><div class="chart-wrap"><canvas id="home-status-chart"></canvas></div></div>
+        <div class="mini-chart-card"><h4><i class="fas fa-chart-simple"></i> خلاصه مالی</h4><div class="chart-wrap"><canvas id="home-finance-chart"></canvas></div></div>
+    </div>
+</main>
+
+<main id="view-customers" class="main-content">
+    <div class="filter-bar">
+        <input type="search" id="search-input" placeholder="جستجو (نام، پاسپورت، قرارداد، تماس…)" oninput="onSearch()">
+        <div class="custom-select" id="status-custom-select">
+            <button type="button" class="cs-trigger" onclick="toggleCustomSelect('status-custom-select')"><span class="cs-label">همه وضعیت‌ها</span><i class="fas fa-chevron-down"></i></button>
+            <div class="cs-dropdown">
+                <button class="cs-option active" data-value="all">همه وضعیت‌ها</button>
+                <div class="cs-divider"></div>
+                <button class="cs-option" data-value="issued">صادر شده</button>
+                <button class="cs-option" data-value="processing">در حال بررسی</button>
+                <button class="cs-option" data-value="rejected">رد شده</button>
+                <button class="cs-option" data-value="canceled">کنسلی</button>
+                <div class="cs-divider"></div>
+                <button class="cs-option" data-value="active">پرونده‌های فعال</button>
+                <button class="cs-option" data-value="archive">آرشیو</button>
+            </div>
+        </div>
+        <div class="custom-select" id="perpage-custom-select">
+            <button type="button" class="cs-trigger" onclick="toggleCustomSelect('perpage-custom-select')"><span class="cs-label">۲۵ در صفحه</span><i class="fas fa-chevron-down"></i></button>
+            <div class="cs-dropdown">
+                <button class="cs-option" data-value="25">۲۵ در صفحه</button>
+                <button class="cs-option" data-value="50">۵۰ در صفحه</button>
+                <button class="cs-option" data-value="100">۱۰۰ در صفحه</button>
+                <button class="cs-option" data-value="all">همه</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-container">
+        <div class="table-header">
+            <h3>فهرست کامل مشتریان</h3>
+            <div class="actions">
+                <button class="btn-export" onclick="openExportModal()"><i class="fas fa-file-excel"></i> اکسل</button>
+                <button class="btn-secondary" onclick="window.print()"><i class="fas fa-print"></i> چاپ</button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th data-sort="name">نام <i class="fas fa-sort sort-icon"></i></th>
+                        <th data-sort="lastName">تخلص <i class="fas fa-sort sort-icon"></i></th>
+                        <th>نام پدر</th><th>نام مادر</th><th>نام لاتین</th>
+                        <th data-sort="dateOfBirth">تاریخ تولد <i class="fas fa-sort sort-icon"></i></th><th>سن</th>
+                        <th>ولایت</th><th>تأهل</th><th>وظیفه</th>
+                        <th>پاسپورت</th><th>صدور</th><th>انقضا</th><th>تذکره</th><th>کد ادب</th>
+                        <th>تماس ۱</th><th>تماس ۲</th><th>ایمیل</th><th>آدرس</th>
+                        <th>دانشگاه</th><th>رشته</th><th>مقطع</th><th>سمستر</th><th>مدرک زبان</th>
+                        <th>قرارداد</th><th>نمبر بل</th>
+                        <th data-sort="startDate">شروع <i class="fas fa-sort sort-icon"></i></th>
+                        <th>مدت/پایان</th>
+                        <th data-sort="total">کل ($) <i class="fas fa-sort sort-icon"></i></th>
+                        <th data-sort="paid">پرداختی ($) <i class="fas fa-sort sort-icon"></i></th>
+                        <th>باقی</th><th>کارمند</th>
+                        <th data-sort="status">وضعیت <i class="fas fa-sort sort-icon"></i></th>
+                        <th>آخرین تغییر</th><th>توضیحات</th><th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body"></tbody>
+            </table>
+        </div>
+        <div class="card-list" id="card-list"></div>
+        <div class="pagination" id="pagination"></div>
+    </div>
+</main>
+
+<main id="view-reports" class="main-content">
+    <div class="report-section">
+        <h3><i class="fas fa-chart-pie"></i> گزارش کلی</h3>
+        <div class="report-grid">
+            <div class="report-mini"><div class="rm-label">کل مشتریان</div><div class="rm-value" id="rep-total">0</div></div>
+            <div class="report-mini"><div class="rm-label">کل قراردادها</div><div class="rm-value gold" id="rep-total-money">$0</div></div>
+            <div class="report-mini"><div class="rm-label">پرداخت شده</div><div class="rm-value green" id="rep-paid-money">$0</div></div>
+            <div class="report-mini"><div class="rm-label">باقی‌مانده</div><div class="rm-value red" id="rep-remain-money">$0</div></div>
+            <div class="report-mini"><div class="rm-label">هشدار قرارداد</div><div class="rm-value red" id="rep-warnings">0</div></div>
+            <div class="report-mini"><div class="rm-label">امروز ثبت شده</div><div class="rm-value" id="rep-today">0</div></div>
+        </div>
+    </div>
+    <div class="report-section" style="border-right: 4px solid var(--red);">
+        <h3 style="color:var(--red);"><i class="fas fa-exclamation-triangle"></i> هشدار زمان قرارداد</h3>
+        <div class="table-responsive" style="display:block;">
+            <table style="min-width: 100%;">
+                <thead><tr><th>نام</th><th>قرارداد</th><th>وضعیت زمانی</th></tr></thead>
+                <tbody id="warning-body"></tbody>
+            </table>
+        </div>
+    </div>
+    <div class="report-section"><h3><i class="fas fa-chart-bar"></i> توزیع وضعیت‌ها</h3><div class="chart-wrap-lg"><canvas id="report-status-chart"></canvas></div></div>
+    <div class="report-section"><h3><i class="fas fa-coins"></i> نمودار درآمد</h3><div class="chart-wrap-lg"><canvas id="report-finance-chart"></canvas></div></div>
+</main>
+
+<main id="view-tools" class="main-content">
+    <div class="tools-grid">
+        <div class="tool-card">
+            <h3><i class="fas fa-palette"></i> حالت نمایش</h3>
+            <div class="theme-row">
+                <button class="theme-btn" onclick="setTheme('light')" id="theme-btn-light"><i class="fas fa-sun"></i> روشن (کرم)</button>
+                <button class="theme-btn" onclick="setTheme('dark')" id="theme-btn-dark"><i class="fas fa-moon"></i> تاریک (مشکی)</button>
+            </div>
+        </div>
+
+        <div class="tool-card">
+            <h3><i class="fas fa-calculator"></i> ماشین حساب</h3>
+            <div class="calc-display" id="calc-screen">0</div>
+            <div class="calc-keys">
+                <button onclick="calcKey('7')">7</button><button onclick="calcKey('8')">8</button><button onclick="calcKey('9')">9</button><button class="op" onclick="calcKey('/')">÷</button>
+                <button onclick="calcKey('4')">4</button><button onclick="calcKey('5')">5</button><button onclick="calcKey('6')">6</button><button class="op" onclick="calcKey('*')">×</button>
+                <button onclick="calcKey('1')">1</button><button onclick="calcKey('2')">2</button><button onclick="calcKey('3')">3</button><button class="op" onclick="calcKey('-')">−</button>
+                <button onclick="calcKey('0')">0</button><button onclick="calcKey('.')">.</button><button class="op" onclick="calcKey('+')">+</button><button class="back" onclick="calcKey('←')"><i class="fas fa-delete-left"></i></button>
+                <button class="clear" onclick="calcKey('C')">پاک (C)</button><button class="op" onclick="calcKey('=')" style="grid-column: span 2;">=</button>
+            </div>
+        </div>
+
+        <div class="tool-card">
+            <h3><i class="fas fa-exchange-alt"></i> تبدیل اسعار</h3>
+            <label>نرخ (۱ USD = ? AFN)</label>
+            <input type="number" id="rate-input" min="1" step="0.01" oninput="onRateChange()">
+            <label>مبلغ افغانی (AFN)</label>
+            <input type="number" id="afn-input" placeholder="0" oninput="convertFromAFN()">
+            <label>معادل دلاری (USD)</label>
+            <input type="text" id="usd-output" readonly style="background:var(--bg-soft); font-weight:bold; color:var(--green);" dir="ltr">
+            <hr style="margin:10px 0; border:none; border-top:1px solid var(--border-color);">
+            <label>مبلغ دلاری (USD)</label>
+            <input type="number" id="usd-input" placeholder="0" oninput="convertFromUSD()">
+            <label>معادل افغانی (AFN)</label>
+            <input type="text" id="afn-output" readonly style="background:var(--bg-soft); font-weight:bold; color:var(--blue);" dir="ltr">
+        </div>
+
+        <div class="tool-card" id="whatsapp-section" style="grid-column: 1 / -1;">
+            <h3><i class="fab fa-whatsapp" style="color:#25D366;"></i> پیام‌ساز هوشمند واتساپ</h3>
+            <div class="wa-grid">
+                <div>
+                    <label>۱. انتخاب مشتری</label>
+                    <select id="msg-client" onchange="onMsgCustomerChange()"><option value="">انتخاب مشتری…</option></select>
+                    <div id="msg-customer-info" class="msg-customer-info" style="display:none;"></div>
+                </div>
+                <div>
+                    <label>۲. انتخاب قالب پیام</label>
+                    <select id="msg-template" onchange="generateMessage()">
+                        <option value="">انتخاب قالب…</option>
+                        <option value="issued">✅ ویزا صادر شد (تبریک + درخواست باقی‌مانده)</option>
+                        <option value="processing">⏳ در حال بررسی (اطلاع‌رسانی محترمانه)</option>
+                        <option value="rejected">❌ رد شده (پیشنهاد کشورهای جایگزین)</option>
+                        <option value="missing">📄 مدارک ناقص (درخواست مدارک)</option>
+                    </select>
+                </div>
+            </div>
+            <label style="margin-top:12px;">۳. پیش‌نمایش پیام</label>
+            <textarea id="msg-output" readonly rows="14" class="wa-preview" dir="rtl"></textarea>
+            <div class="row" style="margin-top:10px;">
+                <button class="btn-primary" onclick="generateMessage()"><i class="fas fa-wand-magic-sparkles"></i> ساخت مجدد</button>
+                <button class="btn-primary green" onclick="copyMessage()"><i class="fas fa-copy"></i> کپی متن</button>
+                <button class="btn-primary" onclick="sendWhatsApp()" style="background:#25D366;"><i class="fab fa-whatsapp"></i> ارسال در واتساپ</button>
+            </div>
+        </div>
+
+        <div class="tool-card">
+            <h3><i class="fas fa-sticky-note" style="color:var(--gold);"></i> یادداشت سریع</h3>
+            <textarea id="notes-area" rows="6" placeholder="یادداشت خود را بنویسید..." oninput="onNotesInput()"></textarea>
+            <div class="row">
+                <button class="btn-primary" onclick="saveNotes()">ذخیره</button>
+                <button class="btn-primary gray" onclick="clearNotes()">پاک کردن</button>
+            </div>
+            <p style="font-size:0.72rem; color:var(--text-muted); margin-top:6px;" id="notes-status">ذخیره نشده</p>
+        </div>
+
+        <div class="tool-card" style="grid-column: 1 / -1;">
+            <h3><i class="fas fa-database"></i> مدیریت داده‌ها</h3>
+            <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:12px;">پشتیبان‌گیری محلی، بازیابی، و ورود از اکسل. تمام داده‌ها در Firestore ذخیره می‌شوند.</p>
+            <div class="row" style="flex-wrap:wrap;">
+                <button class="btn-primary green" onclick="backupJSON()"><i class="fas fa-download"></i> پشتیبان (JSON)</button>
+                <button class="btn-primary" onclick="triggerRestore()"><i class="fas fa-upload"></i> بازیابی</button>
+                <button class="btn-primary green" onclick="triggerImportExcel()"><i class="fas fa-file-import"></i> ورود از اکسل</button>
+                <button class="btn-primary red" onclick="confirmClearAll()"><i class="fas fa-trash"></i> حذف همه</button>
+            </div>
+            <input type="file" id="restore-input" accept=".json" style="display:none;" onchange="restoreJSON(event)">
+            <input type="file" id="import-input" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importExcel(event)">
+            <p style="font-size:0.72rem; color:var(--text-muted); margin-top:10px;" id="last-saved-info">—</p>
+        </div>
+    </div>
+</main>
+
+<nav class="bottom-nav">
+    <div class="nav-item" onclick="switchTab('tools')" id="nav-tools"><i class="fas fa-bars"></i> بیشتر</div>
+    <div class="nav-item" onclick="switchTab('customers')" id="nav-customers"><i class="fas fa-users"></i> مشتریان</div>
+    <div class="nav-item add-btn" onclick="openEdit()"><i class="fas fa-plus-circle"></i></div>
+    <div class="nav-item" onclick="switchTab('reports')" id="nav-reports"><i class="fas fa-chart-bar"></i> گزارش</div>
+    <div class="nav-item active" onclick="switchTab('home')" id="nav-home"><i class="fas fa-home"></i> خانه</div>
+</nav>
+
+<!-- ═══ EDIT MODAL ═══ -->
+<div class="modal-overlay" id="edit-modal">
+    <div class="modal-content">
+        <div class="modal-header"><h3 id="edit-modal-title">ثبت مشتری جدید</h3><button class="close-btn" onclick="closeModal('edit-modal')"><i class="fas fa-times"></i></button></div>
+        <div class="modal-body">
+            <input type="hidden" id="edit-id">
+            <div class="form-tabs">
+                <button type="button" class="form-tab active" data-tab="personal">شخصی</button>
+                <button type="button" class="form-tab" data-tab="docs">مدارک و تماس</button>
+                <button type="button" class="form-tab" data-tab="edu">تحصیلی</button>
+                <button type="button" class="form-tab" data-tab="finance">مالی و قرارداد</button>
+                <button type="button" class="form-tab" data-tab="status">وضعیت</button>
+            </div>
+            <div class="tab-pane active" id="tab-personal">
+                <div class="form-grid">
+                    <div class="form-group"><label>نام <span class="req">*</span></label><input type="text" id="e-name"><div class="form-error" id="err-name"></div></div>
+                    <div class="form-group"><label>تخلص <span class="req">*</span></label><input type="text" id="e-lastName"><div class="form-error" id="err-lastName"></div></div>
+                    <div class="form-group"><label>نام لاتین</label><input type="text" id="e-latinName" dir="ltr"></div>
+                    <div class="form-group"><label>نام پدر</label><input type="text" id="e-father"></div>
+                    <div class="form-group"><label>نام مادر</label><input type="text" id="e-mother"></div>
+                    <div class="form-group"><label>تاریخ تولد</label><input type="date" id="e-dateOfBirth" dir="ltr" oninput="updateAgeDisplay()"></div>
+                    <div class="form-group"><label>سن</label><input type="text" id="e-age-display" readonly style="background:var(--bg-soft);"></div>
+                    <div class="form-group"><label>ولایت / شهر</label><input type="text" id="e-province"></div>
+                    <div class="form-group"><label>وضعیت تأهل</label><select id="e-maritalStatus"><option value="">—</option><option>مجرد</option><option>متأهل</option><option>مطلق</option><option>بیوه</option></select></div>
+                    <div class="form-group"><label>وضعیت وظیفه</label><select id="e-militaryStatus"><option value="">—</option><option>انجام شده</option><option>معاف</option><option>مشمول</option><option>در حال خدمت</option></select></div>
+                </div>
+            </div>
+            <div class="tab-pane" id="tab-docs">
+                <div class="form-grid">
+                    <div class="form-group"><label>شماره پاسپورت</label><input type="text" id="e-passport" dir="ltr"></div>
+                    <div class="form-group"><label>تاریخ صدور پاسپورت</label><input type="date" id="e-passportIssueDate" dir="ltr"></div>
+                    <div class="form-group"><label>تاریخ انقضای پاسپورت</label><input type="date" id="e-passportExpiryDate" dir="ltr"></div>
+                    <div class="form-group"><label>شماره تذکره</label><input type="text" id="e-tazkira" dir="ltr"></div>
+                    <div class="form-group"><label>کد ادب</label><input type="text" id="e-codeAdab" dir="ltr"></div>
+                    <div class="form-group"><label>تماس ۱</label><input type="tel" id="e-phone" dir="ltr"></div>
+                    <div class="form-group"><label>تماس ۲</label><input type="tel" id="e-phone2" dir="ltr"></div>
+                    <div class="form-group"><label>ایمیل</label><input type="email" id="e-email" dir="ltr"></div>
+                    <div class="form-group full"><label>آدرس دقیق</label><textarea id="e-address" rows="2"></textarea></div>
+                </div>
+            </div>
+            <div class="tab-pane" id="tab-edu">
+                <div class="form-grid">
+                    <div class="form-group"><label>دانشگاه</label><input type="text" id="e-university"></div>
+                    <div class="form-group"><label>رشته تحصیلی</label><input type="text" id="e-major"></div>
+                    <div class="form-group"><label>مقطع</label><select id="e-degree"><option value="">—</option><option>بکلوریا</option><option>لیسانس</option><option>ماستری</option><option>دکترا</option></select></div>
+                    <div class="form-group"><label>سمستر / سال</label><input type="text" id="e-semester"></div>
+                    <div class="form-group"><label>مدرک زبان</label><input type="text" id="e-languageCert" placeholder="IELTS 6.5 …"></div>
+                </div>
+            </div>
+            <div class="tab-pane" id="tab-finance">
+                <div class="form-grid">
+                    <div class="form-group"><label>شماره قرارداد</label><input type="text" id="e-contractNo" dir="ltr"></div>
+                    <div class="form-group"><label>نمبر بل</label><input type="text" id="e-billNo" dir="ltr"></div>
+                    <div class="form-group"><label>تاریخ شروع</label><input type="date" id="e-startDate" dir="ltr"></div>
+                    <div class="form-group"><label>مدت (روز)</label><input type="number" id="e-duration" min="1" value="60"><div class="form-error" id="err-duration"></div></div>
+                    <div class="form-group"><label>مبلغ کل ($) <span class="req">*</span></label><input type="number" id="e-total" min="0" step="0.01"><div class="form-error" id="err-total"></div></div>
+                    <div class="form-group"><label>پرداختی ($) <span class="req">*</span></label><input type="number" id="e-paid" min="0" step="0.01"><div class="form-error" id="err-paid"></div></div>
+                    <div class="form-group"><label>کارمند مسئول</label><input type="text" id="e-assignedEmployee"></div>
+                </div>
+            </div>
+            <div class="tab-pane" id="tab-status">
+                <div class="form-grid">
+                    <div class="form-group"><label>وضعیت</label><select id="e-status"><option value="issued">صادر شده</option><option value="processing" selected>در حال بررسی</option><option value="rejected">رد شده</option><option value="canceled">کنسلی</option></select></div>
+                    <div class="form-group"><label>آخرین تغییر وضعیت</label><input type="date" id="e-lastStatusUpdate" dir="ltr"></div>
+                    <div class="form-group full"><label>توضیحات پرونده</label><textarea id="e-notes" rows="3"></textarea></div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-primary gray" onclick="closeModal('edit-modal')">انصراف</button>
+            <button class="btn-primary" onclick="saveCustomer()"><i class="fas fa-save"></i> ذخیره</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ VIEW MODAL ═══ -->
+<div class="modal-overlay" id="view-modal">
+    <div class="modal-content" style="max-width:680px;">
+        <div class="modal-header"><h3 id="view-title">جزئیات مشتری</h3><button class="close-btn" onclick="closeModal('view-modal')"><i class="fas fa-times"></i></button></div>
+        <div class="modal-body" id="view-body"></div>
+        <div class="modal-footer"><button class="btn-primary gray" onclick="closeModal('view-modal')">بستن</button><button class="btn-primary" onclick="editFromView()"><i class="fas fa-edit"></i> ویرایش</button></div>
+    </div>
+</div>
+
+<!-- ═══ EXPORT MODAL ═══ -->
+<div class="modal-overlay" id="export-modal">
+    <div class="modal-content" style="max-width:720px;">
+        <div class="modal-header"><h3>خروجی اکسل جامع</h3><button class="close-btn" onclick="closeModal('export-modal')"><i class="fas fa-times"></i></button></div>
+        <div class="modal-body">
+            <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; align-items:center;">
+                <button class="btn-secondary" style="font-size:0.75rem; padding:6px 10px;" onclick="toggleExportAll(true)">انتخاب همه</button>
+                <button class="btn-secondary" style="font-size:0.75rem; padding:6px 10px; background:var(--gray);" onclick="toggleExportAll(false)">هیچ‌کدام</button>
+                <label class="checkbox-item"><input type="radio" name="export-scope" value="filtered" checked> فقط فیلترشده</label>
+                <label class="checkbox-item"><input type="radio" name="export-scope" value="all"> همه</label>
+            </div>
+            <div id="export-groups"></div>
+        </div>
+        <div class="modal-footer"><button class="btn-primary green" onclick="exportExcel()"><i class="fas fa-download"></i> دانلود فایل</button></div>
+    </div>
+</div>
+
+<!-- ═══ CONFIRM MODAL ═══ -->
+<div class="modal-overlay" id="confirm-modal">
+    <div class="modal-content" style="max-width:420px;">
+        <div class="modal-header"><h3 id="confirm-title">تأیید</h3><button class="close-btn" onclick="closeModal('confirm-modal')"><i class="fas fa-times"></i></button></div>
+        <div class="modal-body"><p id="confirm-message" style="font-size:0.9rem; line-height:1.7;"></p></div>
+        <div class="modal-footer"><button class="btn-primary gray" onclick="closeModal('confirm-modal')">انصراف</button><button class="btn-primary red" id="confirm-yes-btn">تأیید</button></div>
+    </div>
+</div>
+
+</div><!-- /app-container -->
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
