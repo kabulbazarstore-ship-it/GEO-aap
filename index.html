@@ -4,9 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <meta name="theme-color" content="#7b1d2b">
-    <meta name="description" content="سیستم جامع مدیریت مشاوره تحصیلی غرجستان (GEO)">
+    <meta name="description" content="GEO | سیستم جامع مدیریت مشاوره تحصیلی غرجستان">
     <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="icon-192.png">
     
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/misc/Farsi-Digits/font-face.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -33,8 +32,8 @@
             <p class="login-subtitle">سیستم جامع مدیریت مشاوره تحصیلی غرجستان</p>
             <form id="login-form">
                 <div class="login-field">
-                    <label>ایمیل مدیریت</label>
-                    <input type="email" id="login-email" required dir="ltr" placeholder="admin@geo.com">
+                    <label>ایمیل</label>
+                    <input type="email" id="login-email" required dir="ltr" placeholder="you@example.com">
                 </div>
                 <div class="login-field">
                     <label>رمز عبور</label>
@@ -49,6 +48,7 @@
                     <span class="btn-loader" style="display:none;"><i class="fas fa-circle-notch fa-spin"></i></span>
                 </button>
             </form>
+            <p class="login-footer">© GEO Visa Consultancy — Kabul, Afghanistan</p>
         </div>
     </div>
 
@@ -62,11 +62,15 @@
                 <p id="page-date">—</p>
             </div>
             <div class="header-actions">
+                <div class="user-badge" id="user-badge" title="کاربر جاری">
+                    <i class="fas fa-user-circle"></i> <span id="current-user-name">کاربر</span>
+                </div>
                 <button class="theme-toggle" onclick="toggleTheme()"><i class="fas fa-moon" id="theme-icon"></i></button>
-                <button class="theme-toggle" onclick="logout()"><i class="fas fa-right-from-bracket"></i></button>
+                <button class="theme-toggle" onclick="logout()" title="خروج"><i class="fas fa-right-from-bracket"></i></button>
             </div>
         </header>
 
+        <!-- View: Home -->
         <main id="view-home" class="main-content active">
             <div class="stats-row">
                 <div class="stat-card" onclick="filterFromStat('all')"><div class="stat-icon blue"><i class="fas fa-users"></i></div><div class="stat-body"><h4 id="stat-total">0</h4><span>کل مشتریان</span></div></div>
@@ -76,7 +80,11 @@
                 <div class="stat-card" onclick="filterFromStat('canceled')"><div class="stat-icon gray"><i class="fas fa-ban"></i></div><div class="stat-body"><h4 id="stat-canceled">0</h4><span>کنسل شده</span></div></div>
             </div>
 
-            <div class="section-title"><i class="fas fa-th-large"></i> دسترسی سریع</div>
+            <!-- Secret Trigger Title -->
+            <div class="section-title" id="secret-trigger" style="cursor:pointer; user-select:none;">
+                <i class="fas fa-th-large"></i> دسترسی سریع
+            </div>
+            
             <div class="qa-grid">
                 <div class="qa-card" onclick="switchTab('customers')"><div class="qa-ic blue"><i class="fas fa-users"></i></div><span>مشتریان</span></div>
                 <div class="qa-card" onclick="openEditModal()"><div class="qa-ic maroon"><i class="fas fa-user-plus"></i></div><span>ثبت مشتری</span></div>
@@ -90,9 +98,10 @@
             </div>
         </main>
 
+        <!-- View: Customers -->
         <main id="view-customers" class="main-content">
             <div class="filter-bar">
-                <input type="search" id="search-input" placeholder="جستجو (نام، پاسپورت، قرارداد، تماس…)" oninput="onSearch()">
+                <input type="search" id="search-input" placeholder="جستجو (نام، پاسپورت، قرارداد…)" oninput="onSearch()">
                 <select id="status-filter" class="filter-select" onchange="onSearch()">
                     <option value="all">همه وضعیت‌ها</option>
                     <option value="issued">صادر شده</option>
@@ -110,11 +119,11 @@
                             <tr>
                                 <th data-sort="name">نام</th>
                                 <th data-sort="lastName">تخلص</th>
-                                <th>نام پدر</th><th>نام مادر</th><th>نام لاتین</th>
-                                <th>تاریخ تولد</th><th>سن</th><th>ولایت</th><th>تأهل</th><th>وظیفه</th>
+                                <th>پدر</th><th>مادر</th><th>لاتین</th>
+                                <th>تولد</th><th>سن</th><th>ولایت</th><th>تأهل</th><th>وظیفه</th>
                                 <th>پاسپورت</th><th>صدور</th><th>انقضا</th><th>تذکره</th><th>کد ادب</th>
                                 <th>تماس ۱</th><th>تماس ۲</th><th>ایمیل</th><th>آدرس</th>
-                                <th>دانشگاه</th><th>رشته</th><th>مقطع</th><th>سمستر</th><th>مدرک زبان</th>
+                                <th>دانشگاه</th><th>رشته</th><th>مقطع</th><th>سمستر</th><th>زبان</th>
                                 <th>قرارداد</th><th>نمبر بل</th>
                                 <th>شروع</th><th>مدت/پایان</th>
                                 <th>کل ($)</th><th>پرداختی ($)</th><th>باقی</th>
@@ -130,6 +139,7 @@
             </div>
         </main>
 
+        <!-- View: Reports -->
         <main id="view-reports" class="main-content">
             <div class="report-section">
                 <h3><i class="fas fa-chart-pie"></i> گزارش کلی مالی</h3>
@@ -138,12 +148,10 @@
                     <div class="report-mini"><div class="rm-label">کل قراردادها</div><div class="rm-value gold" id="rep-total-money">$0</div></div>
                     <div class="report-mini"><div class="rm-label">پرداخت شده</div><div class="rm-value green" id="rep-paid-money">$0</div></div>
                     <div class="report-mini"><div class="rm-label">باقی‌مانده</div><div class="rm-value red" id="rep-remain-money">$0</div></div>
-                    <div class="report-mini"><div class="rm-label">هشدار قرارداد</div><div class="rm-value red" id="rep-warnings">0</div></div>
-                    <div class="report-mini"><div class="rm-label">امروز ثبت شده</div><div class="rm-value" id="rep-today">0</div></div>
                 </div>
             </div>
             <div class="report-section" style="border-right: 4px solid var(--red);">
-                <h3 style="color:var(--red);"><i class="fas fa-exclamation-triangle"></i> هشدار زمان قرارداد</h3>
+                <h3 style="color:var(--red);"><i class="fas fa-exclamation-triangle"></i> هشدار زمان قرارداد (کمتر از ۱۰ روز)</h3>
                 <div class="table-responsive">
                     <table style="min-width: 100%;">
                         <thead><tr><th>نام</th><th>قرارداد</th><th>وضعیت زمانی</th></tr></thead>
@@ -154,6 +162,7 @@
             <div class="report-section"><h3><i class="fas fa-chart-bar"></i> توزیع وضعیت‌ها</h3><div class="chart-wrap-lg"><canvas id="report-status-chart"></canvas></div></div>
         </main>
 
+        <!-- View: Tools -->
         <main id="view-tools" class="main-content">
             <div class="tools-grid">
                 <div class="tool-card">
@@ -196,17 +205,17 @@
                     <h3><i class="fab fa-whatsapp" style="color:#25D366;"></i> پیام‌ساز هوشمند واتساپ</h3>
                     <div class="wa-grid">
                         <div class="form-group">
-                            <label>۱. انتخاب مشتری (یا شماره دلخواه)</label>
+                            <label>۱. انتخاب مشتری (یا شماره غیر مشتری)</label>
                             <select id="wa-customer" onchange="onWaCustomerChange()">
                                 <option value="custom">-- شماره غیر مشتری --</option>
                             </select>
                         </div>
                         <div class="form-group">
-                            <label>۲. شماره تماس (برای ارسال)</label>
+                            <label>۲. شماره تماس</label>
                             <input type="text" id="wa-phone" placeholder="07xxxxxxxx" dir="ltr">
                         </div>
                         <div class="form-group" style="grid-column: 1 / -1;">
-                            <label>۳. انتخاب نوع پیام (قالب رسمی)</label>
+                            <label>۳. انتخاب قالب پیام</label>
                             <select id="wa-template" onchange="generateWaMessage()">
                                 <option value="">-- انتخاب کنید --</option>
                                 <option value="issued">✅ صدور ویزا (تبریک و درخواست تسویه)</option>
@@ -221,7 +230,7 @@
                         </div>
                     </div>
                     <label style="margin-top:10px;">پیش‌نمایش پیام:</label>
-                    <textarea id="wa-preview" class="wa-msg-box" readonly rows="10" dir="rtl"></textarea>
+                    <textarea id="wa-preview" class="wa-msg-box" readonly rows="8" dir="rtl"></textarea>
                     <div class="row" style="margin-top:10px;">
                         <button class="btn-primary green" onclick="copyWaMessage()"><i class="fas fa-copy"></i> کپی متن</button>
                         <button class="btn-primary" onclick="sendWaMessage()" style="background:#25D366;"><i class="fab fa-whatsapp"></i> ارسال در واتساپ</button>
@@ -242,6 +251,7 @@
             </div>
         </main>
 
+        <!-- Bottom Nav (Mobile) -->
         <nav class="bottom-nav">
             <div class="nav-item" onclick="switchTab('tools')" id="nav-tools"><i class="fas fa-bars"></i> بیشتر</div>
             <div class="nav-item" onclick="switchTab('customers')" id="nav-customers"><i class="fas fa-users"></i> مشتریان</div>
@@ -251,7 +261,7 @@
         </nav>
     </div>
 
-    <!-- ═══ EDIT MODAL (با ۴ فیلد اختصاصی) ═══ -->
+    <!-- ═══ EDIT CUSTOMER MODAL ═══ -->
     <div class="modal-overlay" id="edit-modal">
         <div class="modal-content">
             <div class="modal-header"><h3 id="edit-modal-title">ثبت مشتری جدید</h3><button class="close-btn" onclick="closeModal('edit-modal')"><i class="fas fa-times"></i></button></div>
@@ -264,6 +274,7 @@
                     <button type="button" class="form-tab" data-tab="finance">مالی و قرارداد</button>
                     <button type="button" class="form-tab" data-tab="status">وضعیت و اختصاصی</button>
                 </div>
+                <!-- Form Tabs Content (Same as previous version) -->
                 <div class="tab-pane active" id="tab-personal">
                     <div class="form-grid">
                         <div class="form-group"><label>نام <span class="req">*</span></label><input type="text" id="e-name"><div class="form-error" id="err-name"></div></div>
@@ -296,25 +307,12 @@
                         <div class="form-group">
                             <label>دانشگاه</label>
                             <input type="text" id="e-university" list="uni-list">
-                            <datalist id="uni-list">
-                                <option value="Kabul University">
-                                <option value="Moscow State University">
-                                <option value="Istanbul University">
-                                <option value="Ankara University">
-                                <option value="Kiev University">
-                                <option value="Delhi University">
-                            </datalist>
+                            <datalist id="uni-list"><option value="Kabul University"><option value="Moscow State University"><option value="Istanbul University"><option value="Ankara University"><option value="Kiev University"></datalist>
                         </div>
                         <div class="form-group">
                             <label>رشته تحصیلی</label>
                             <input type="text" id="e-major" list="major-list">
-                            <datalist id="major-list">
-                                <option value="پزشکی">
-                                <option value="مهندسی IT">
-                                <option value="حقوق">
-                                <option value="اقتصاد">
-                                <option value="ادبیات">
-                            </datalist>
+                            <datalist id="major-list"><option value="پزشکی"><option value="مهندسی IT"><option value="حقوق"><option value="اقتصاد"><option value="ادبیات"></datalist>
                         </div>
                         <div class="form-group"><label>مقطع</label><select id="e-degree"><option value="">—</option><option>بکلوریا</option><option>لیسانس</option><option>ماستری</option><option>دکترا</option></select></div>
                         <div class="form-group"><label>سمستر / سال</label><input type="text" id="e-semester"></div>
@@ -339,9 +337,9 @@
                         <div class="form-group full"><label>توضیحات پرونده</label><textarea id="e-notes" rows="3"></textarea></div>
                         <div class="form-group" style="grid-column: 1 / -1;"><hr style="border:none; border-top:1px dashed var(--border-color); margin:10px 0;"></div>
                         <div class="form-group"><label><i class="fas fa-folder" style="color:var(--gold)"></i> نام پوشه اسناد</label><input type="text" id="e-folderName"></div>
-                        <div class="form-group"><label><i class="fas fa-phone" style="color:var(--blue)"></i> فیلد اختصاصی ۱ (تماس دوم)</label><input type="text" id="e-customField1"></div>
-                        <div class="form-group"><label><i class="fas fa-file" style="color:var(--green)"></i> فیلد اختصاصی ۲ (تعداد اسناد)</label><input type="text" id="e-customField2"></div>
-                        <div class="form-group"><label><i class="fas fa-info-circle" style="color:var(--red)"></i> فیلد اختصاصی ۳ (سایر)</label><input type="text" id="e-customField3"></div>
+                        <div class="form-group"><label><i class="fas fa-phone" style="color:var(--blue)"></i> فیلد ۱ (تماس دوم)</label><input type="text" id="e-customField1"></div>
+                        <div class="form-group"><label><i class="fas fa-file" style="color:var(--green)"></i> فیلد ۲ (تعداد اسناد)</label><input type="text" id="e-customField2"></div>
+                        <div class="form-group"><label><i class="fas fa-info-circle" style="color:var(--red)"></i> فیلد ۳ (سایر)</label><input type="text" id="e-customField3"></div>
                     </div>
                 </div>
             </div>
@@ -352,7 +350,47 @@
         </div>
     </div>
 
-    <!-- ═══ VIEW MODAL ═══ -->
+    <!-- ═══ SECRET ADMIN PANEL MODAL ═══ -->
+    <div class="modal-overlay" id="admin-modal">
+        <div class="modal-content" style="max-width:800px;">
+            <div class="modal-header" style="background:#111;">
+                <h3><i class="fas fa-user-shield" style="color:var(--gold)"></i> پنل مخفی مدیریت کاربران</h3>
+                <button class="close-btn" onclick="closeModal('admin-modal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                    <h4 style="color:var(--maroon);">لیست کاربران سیستم</h4>
+                    <button class="btn-primary green" onclick="openAddUserForm()"><i class="fas fa-plus"></i> کاربر جدید</button>
+                </div>
+                
+                <!-- Form to Add/Edit User -->
+                <div id="user-form-box" style="display:none; background:var(--bg-soft); padding:15px; border-radius:8px; margin-bottom:15px; border:1px solid var(--border-color);">
+                    <h5 id="user-form-title" style="margin-bottom:10px; color:var(--maroon);">افزودن کاربر</h5>
+                    <input type="hidden" id="admin-user-uid">
+                    <div class="form-grid">
+                        <div class="form-group"><label>نام و تخلص</label><input type="text" id="admin-user-name"></div>
+                        <div class="form-group"><label>ایمیل</label><input type="email" id="admin-user-email" dir="ltr"></div>
+                        <div class="form-group" id="pwd-group"><label>رمز عبور (حداقل ۶ کاراکتر)</label><input type="password" id="admin-user-password" dir="ltr"></div>
+                    </div>
+                    <div style="margin-top:10px; display:flex; gap:10px;">
+                        <button class="btn-primary" onclick="saveUser()"><i class="fas fa-save"></i> ذخیره کاربر</button>
+                        <button class="btn-primary gray" onclick="document.getElementById('user-form-box').style.display='none'">انصراف</button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table style="min-width: 100%;">
+                        <thead>
+                            <tr><th>نام</th><th>ایمیل</th><th>تاریخ ایجاد</th><th>عملیات</th></tr>
+                        </thead>
+                        <tbody id="admin-users-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ VIEW CUSTOMER MODAL ═══ -->
     <div class="modal-overlay" id="view-modal">
         <div class="modal-content" style="max-width:680px;">
             <div class="modal-header"><h3 id="view-title">جزئیات مشتری</h3><button class="close-btn" onclick="closeModal('view-modal')"><i class="fas fa-times"></i></button></div>
@@ -393,6 +431,9 @@
             <div class="modal-footer"><button class="btn-primary gray" onclick="closeModal('confirm-modal')">انصراف</button><button class="btn-primary red" id="confirm-yes-btn">تأیید</button></div>
         </div>
     </div>
+
+    <!-- Toasts -->
+    <div class="toast-container" id="toast-container"></div>
 
     <script type="module" src="app.js"></script>
 </body>

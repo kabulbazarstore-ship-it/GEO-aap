@@ -1,9 +1,10 @@
 /* ═════════════════════════════════════════════
    GEO — Full-Stack App (Firebase Auth + Firestore)
+   Multi-User RBAC & Secret Admin Panel
    ═════════════════════════════════════════════ */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp, writeBatch, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence, createUserWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp, writeBatch, getDocs, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 /* ═════════ FIREBASE CONFIG ═════════ */
 const firebaseConfig = {
@@ -15,22 +16,28 @@ const firebaseConfig = {
     appId: "1:890643009118:web:e83d8e25ae23c17f776ecf"
 };
 
+// Primary App (برای لاگین معمولی)
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const CUSTOMERS_COL = collection(db, 'customers');
+const USERS_COL = collection(db, 'users');
+
+// Secondary App (برای ساخت کاربر جدید توسط ادمین بدون اینکه ادمین لاگ‌اوت شود)
+const secondaryApp = initializeApp(firebaseConfig, "Secondary");
+const secondaryAuth = getAuth(secondaryApp);
 
 /* ═════════ STATE ═════════ */
 const STORAGE = { settings: 'geo_settings_v4', notes: 'geo_notes_v1', theme: 'geo_theme_v1' };
 const STATUS_LABELS = { issued: 'صادر شده', processing: 'در حال بررسی', rejected: 'رد شده', canceled: 'کنسلی' };
+const ADMIN_EMAIL = "admin@geo.com"; // ← ایمیل ادمین اصلی خود را اینجا قرار دهید
 
 let customers = [];
-let settings = { usdRate: 70, perPage: 25 };
 let filters = { search: '', status: 'all', sortKey: 'createdAt', sortDir: 'desc', page: 1, perPage: 25 };
-let editingId = null, viewingId = null, confirmCallback = null, currentTab = 'home';
+let editingId = null, viewingId = null, currentTab = 'home';
 let unsubCustomers = null;
-let homeStatusChart = null, homeFinanceChart = null, reportStatusChart = null;
-let dataLoaded = false;
+let currentUser = null;
+let clickCount = 0, clickTimer = null;
 
 /* ═════════ UTILS ═════════ */
 const $ = id => document.getElementById(id);
@@ -47,37 +54,7 @@ function getPersianDate(input) {
 function toISO(ts) {
     if (!ts) return null;
     if (ts.toDate) return ts.toDate().toISOString();
-    if (ts instanceof Date) return ts.toISOString();
     return new Date(ts).toISOString();
-}
-function calcAge(dob) {
-    if (!dob) return null;
-    const d = new Date(dob);
-    if (isNaN(d.getTime())) return null;
-    const t = new Date();
-    let age = t.getFullYear() - d.getFullYear();
-    const m = t.getMonth() - d.getMonth();
-    if (m < 0 || (m === 0 && t.getDate() < d.getDate())) age--;
-    return age;
-}
-function isSameDayLocal(iso) {
-    if (!iso) return false;
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return false;
-    const t = new Date();
-    return d.getFullYear() === t.getFullYear() && d.getMonth() === t.getMonth() && d.getDate() === t.getDate();
-}
-function getEndDate(c) {
-    if (!c.startDate || !c.duration) return null;
-    const d = new Date(c.startDate);
-    if (isNaN(d.getTime())) return null;
-    d.setDate(d.getDate() + parseInt(c.duration));
-    return d;
-}
-function daysUntilEnd(c) {
-    const e = getEndDate(c);
-    if (!e) return null;
-    return Math.ceil((e.getTime() - Date.now()) / 86400000);
 }
 function showToast(msg, type = 'success') {
     const t = document.createElement('div');
@@ -89,52 +66,47 @@ function showToast(msg, type = 'success') {
     setTimeout(() => { t.style.opacity = '0'; t.style.transition = '0.3s'; setTimeout(() => t.remove(), 300); }, 2800);
 }
 
-/* ═════════ THEME & AUTH ═════════ */
-function applyTheme(theme, save = true) {
-    document.documentElement.setAttribute('data-theme', theme);
-    const icon = $('theme-icon');
-    if (icon) icon.className = 'fas ' + (theme === 'dark' ? 'fa-sun' : 'fa-moon');
-    const l = $('theme-btn-light'), d = $('theme-btn-dark');
-    if (l && d) { l.classList.toggle('active', theme === 'light'); d.classList.toggle('active', theme === 'dark'); }
-    if (save) { try { localStorage.setItem(STORAGE.theme, theme); } catch {} }
-}
-function toggleTheme() { applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true); }
-function setTheme(t) { applyTheme(t, true); showToast('تم اعمال شد', 'info'); }
-function togglePassword() {
-    const inp = $('login-password');
-    const icon = $('pw-icon');
-    if (inp.type === 'password') { inp.type = 'text'; icon.className = 'fas fa-eye-slash'; }
-    else { inp.type = 'password'; icon.className = 'fas fa-eye'; }
-}
-
+/* ═════════ AUTH & USER ═════════ */
 setPersistence(auth, browserLocalPersistence).catch(console.warn);
+
 $('login-form')?.addEventListener('submit', async e => {
     e.preventDefault();
     const btn = $('login-btn');
-    const err = $('login-error');
-    err.innerText = '';
     btn.disabled = true;
+    $('login-error').innerText = '';
     try {
         await signInWithEmailAndPassword(auth, $('login-email').value, $('login-password').value);
     } catch (e) {
-        err.innerText = 'ایمیل یا رمز عبور نادرست است.';
+        $('login-error').innerText = 'ایمیل یا رمز عبور نادرست است.';
     } finally {
         btn.disabled = false;
     }
 });
 
-async function logout() {
+function logout() {
     confirmAction('خروج', 'آیا از حساب خود خارج می‌شوید؟', async () => { await signOut(auth); });
 }
 
 onAuthStateChanged(auth, user => {
     $('loading-screen').style.display = 'none';
     if (user) {
+        currentUser = user;
         $('login-screen').style.display = 'none';
         $('app-container').style.display = 'flex';
+        
+        // نمایش نام کاربر (اگر در دیتابیس بود، نام کامل، وگرنه ایمیل)
+        getDocs(query(USERS_COL)).then(snap => {
+            const uDoc = snap.docs.find(d => d.data().email === user.email);
+            const name = uDoc ? uDoc.data().name : (user.email === ADMIN_EMAIL ? 'مدیر سیستم' : 'کارمند');
+            $('current-user-name').innerText = name;
+        }).catch(() => {
+             $('current-user-name').innerText = user.email.split('@')[0];
+        });
+
         subscribeCustomers();
         initApp();
     } else {
+        currentUser = null;
         $('login-screen').style.display = 'flex';
         $('app-container').style.display = 'none';
         if (unsubCustomers) { unsubCustomers(); unsubCustomers = null; }
@@ -142,72 +114,171 @@ onAuthStateChanged(auth, user => {
     }
 });
 
-/* ═════════ FIRESTORE CRUD ═════════ */
+function togglePassword() {
+    const inp = $('login-password');
+    const icon = $('pw-icon');
+    if (inp.type === 'password') { inp.type = 'text'; icon.className = 'fas fa-eye-slash'; }
+    else { inp.type = 'password'; icon.className = 'fas fa-eye'; }
+}
+
+/* ═════════ SECRET ADMIN TRIGGER (7 Clicks) ═════════ */
+$('secret-trigger').addEventListener('click', () => {
+    clearTimeout(clickTimer);
+    clickCount++;
+    
+    // Reset after 1.5 seconds of inactivity
+    clickTimer = setTimeout(() => { clickCount = 0; }, 1500);
+
+    if (clickCount === 7) {
+        clickCount = 0;
+        if (currentUser && currentUser.email === ADMIN_EMAIL) {
+            openAdminPanel();
+        } else {
+            showToast('شما دسترسی ندارید!', 'error');
+        }
+    }
+});
+
+/* ═════════ ADMIN PANEL LOGIC ═════════ */
+let adminUsers = [];
+
+async function openAdminPanel() {
+    openModal('admin-modal');
+    $('user-form-box').style.display = 'none';
+    loadAdminUsers();
+}
+
+async function loadAdminUsers() {
+    const tbody = $('admin-users-body');
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">در حال بارگذاری...</td></tr>';
+    try {
+        const snap = await getDocs(query(USERS_COL, orderBy('createdAt', 'desc')));
+        adminUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        
+        if (adminUsers.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">هیچ کاربری یافت نشد.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = adminUsers.map(u => `
+            <tr>
+                <td>${esc(u.name)} ${u.email === ADMIN_EMAIL ? '👑' : ''}</td>
+                <td dir="ltr">${esc(u.email)}</td>
+                <td>${getPersianDate(u.createdAt)}</td>
+                <td>
+                    <button class="btn-action edit" onclick="editUser('${u.id}')"><i class="fas fa-edit"></i></button>
+                    <button class="btn-action" onclick="resetUserPassword('${u.email}')" title="ارسال ایمیل تغییر رمز"><i class="fas fa-key" style="color:var(--gold)"></i></button>
+                    ${u.email !== ADMIN_EMAIL ? `<button class="btn-action delete" onclick="deleteUser('${u.id}')"><i class="fas fa-trash"></i></button>` : ''}
+                </td>
+            </tr>
+        `).join('');
+    } catch(e) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--red);">خطا در خواندن اطلاعات</td></tr>';
+    }
+}
+
+function openAddUserForm() {
+    $('user-form-title').innerText = 'افزودن کاربر جدید';
+    $('admin-user-uid').value = '';
+    $('admin-user-name').value = '';
+    $('admin-user-email').value = '';
+    $('admin-user-email').disabled = false;
+    $('admin-user-password').value = '';
+    $('pwd-group').style.display = 'block';
+    $('user-form-box').style.display = 'block';
+}
+
+function editUser(id) {
+    const u = adminUsers.find(x => x.id === id);
+    if(!u) return;
+    $('user-form-title').innerText = 'ویرایش نام کاربر';
+    $('admin-user-uid').value = u.id;
+    $('admin-user-name').value = u.name;
+    $('admin-user-email').value = u.email;
+    $('admin-user-email').disabled = true; // Email cannot be changed easily
+    $('pwd-group').style.display = 'none'; // Hide password field in edit mode
+    $('user-form-box').style.display = 'block';
+}
+
+async function saveUser() {
+    const uid = $('admin-user-uid').value;
+    const name = $('admin-user-name').value.trim();
+    const email = $('admin-user-email').value.trim();
+    const password = $('admin-user-password').value;
+
+    if (!name || !email) return showToast('نام و ایمیل الزامی است', 'error');
+
+    try {
+        if (uid) {
+            // Update User
+            await updateDoc(doc(db, 'users', uid), { name });
+            showToast('اطلاعات کاربر ویرایش شد');
+        } else {
+            // Add User via Secondary App
+            if (password.length < 6) return showToast('رمز عبور باید حداقل ۶ کاراکتر باشد', 'error');
+            const userCredential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+            const newUid = userCredential.user.uid;
+            
+            // Add to Firestore
+            await setDoc(doc(db, 'users', newUid), {
+                email: email,
+                name: name,
+                role: email === ADMIN_EMAIL ? 'admin' : 'staff',
+                createdAt: serverTimestamp()
+            });
+            
+            // Logout from secondary app
+            await signOut(secondaryAuth);
+            showToast('کاربر جدید با موفقیت ساخته شد');
+        }
+        $('user-form-box').style.display = 'none';
+        loadAdminUsers();
+    } catch (e) {
+        showToast('خطا: ' + (e.code || e.message), 'error');
+    }
+}
+
+async function deleteUser(id) {
+    confirmAction('حذف کاربر', 'آیا مطمئن هستید؟ این کاربر دیگر نمی‌تواند وارد سیستم شود (از دیتابیس حذف می‌شود).', async () => {
+        try {
+            await deleteDoc(doc(db, 'users', id));
+            showToast('کاربر حذف شد');
+            loadAdminUsers();
+        } catch(e) {
+            showToast('خطا در حذف', 'error');
+        }
+    });
+}
+
+async function resetUserPassword(email) {
+    try {
+        await sendPasswordResetEmail(auth, email);
+        showToast(`لینک تغییر رمز به ${email} ارسال شد`, 'info');
+    } catch (e) {
+        showToast('خطا: ' + e.message, 'error');
+    }
+}
+
+/* ═════════ CUSTOMERS LOGIC ═════════ */
 function subscribeCustomers() {
     if (unsubCustomers) unsubCustomers();
     const q = query(CUSTOMERS_COL, orderBy('createdAt', 'desc'));
     unsubCustomers = onSnapshot(q, snapshot => {
         customers = snapshot.docs.map(d => {
             const data = d.data();
-            return { ...data, id: d.id, createdAt: toISO(data.createdAt), updatedAt: toISO(data.updatedAt), history: data.history || [] };
+            return { ...data, id: d.id, createdAt: toISO(data.createdAt) };
         });
-        dataLoaded = true;
         renderAll();
     }, err => {
-        console.error(err);
-        showToast('خطا در اتصال به دیتابیس. اینترنت را بررسی کنید.', 'error');
+        showToast('خطا در اتصال به دیتابیس', 'error');
     });
 }
 
-function cleanCustomerData(data) {
-    const out = {};
-    Object.entries(data).forEach(([k, v]) => { if (v !== undefined && v !== null) out[k] = v; });
-    return out;
-}
-async function fsAddCustomer(data) { return await addDoc(CUSTOMERS_COL, { ...cleanCustomerData(data), createdAt: serverTimestamp(), updatedAt: serverTimestamp() }); }
-async function fsUpdateCustomer(id, data) { await updateDoc(doc(db, 'customers', id), { ...cleanCustomerData(data), updatedAt: serverTimestamp() }); }
-async function fsDeleteCustomer(id) { await deleteDoc(doc(db, 'customers', id)); }
-
-/* ═════════ NAV & RENDER ═════════ */
-const TAB_TITLES = { home: 'خانه', customers: 'مشتریان', reports: 'گزارش‌ها', tools: 'ابزارها' };
-function switchTab(tab) {
-    currentTab = tab;
-    document.querySelectorAll('.main-content').forEach(el => el.classList.remove('active'));
-    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-    $('view-' + tab)?.classList.add('active');
-    $('nav-' + tab)?.classList.add('active');
-    $('page-title').innerText = TAB_TITLES[tab] || tab;
-    if (tab === 'reports') renderReports();
-    if (tab === 'tools') populateWaDropdown();
-    if (tab === 'customers') renderTable();
-    if (tab === 'home') renderHomeCharts();
-}
-function filterFromStat(status) { $('status-filter').value = status; switchTab('customers'); onSearch(); }
-function onSearch() { filters.search = $('search-input').value.trim().toLowerCase(); filters.status = $('status-filter').value; filters.page = 1; renderTable(); }
-function goPage(p) { filters.page = p; renderTable(); }
-function setSort(key) { if (filters.sortKey === key) filters.sortDir = filters.sortDir === 'asc' ? 'desc' : 'asc'; else { filters.sortKey = key; filters.sortDir = 'asc'; } renderTable(); }
-
-function getFilteredCustomers() {
-    let arr = customers.slice();
-    if (filters.search) {
-        const q = filters.search;
-        arr = arr.filter(c => (c.name||'').toLowerCase().includes(q) || (c.lastName||'').toLowerCase().includes(q) || (c.passport||'').toLowerCase().includes(q) || (c.phone||'').toLowerCase().includes(q) || (c.contractNo||'').toLowerCase().includes(q));
-    }
-    if (filters.status !== 'all') arr = arr.filter(c => c.status === filters.status);
-    const k = filters.sortKey, dir = filters.sortDir === 'asc' ? 1 : -1;
-    arr.sort((a, b) => {
-        let av = a[k], bv = b[k];
-        if (['total', 'paid'].includes(k)) { av = parseFloat(av) || 0; bv = parseFloat(bv) || 0; }
-        else { av = String(av || ''); bv = String(bv || ''); }
-        return av < bv ? -1 * dir : (av > bv ? 1 * dir : 0);
-    });
-    return arr;
-}
-
-function getBadge(status) {
-    const map = { issued: ['b-issued', 'صادر شده'], processing: ['b-process', 'در حال بررسی'], rejected: ['b-rejected', 'رد شده'], canceled: ['b-canceled', 'کنسلی'] };
-    const [cls, label] = map[status] || ['b-canceled', status || '—'];
-    return `<span class="badge ${cls}">${label}</span>`;
+function renderAll() {
+    renderStats();
+    renderTable();
+    populateWaDropdown();
+    if (currentTab === 'home') renderHomeCharts();
 }
 
 function renderStats() {
@@ -218,8 +289,17 @@ function renderStats() {
     $('stat-canceled').innerText = formatNum(customers.filter(c => c.status === 'canceled').length);
 }
 
+function getFilteredCustomers() {
+    let arr = customers.slice();
+    if (filters.search) {
+        const q = filters.search;
+        arr = arr.filter(c => (c.name||'').toLowerCase().includes(q) || (c.lastName||'').toLowerCase().includes(q) || (c.passport||'').toLowerCase().includes(q) || (c.phone||'').toLowerCase().includes(q));
+    }
+    if (filters.status !== 'all') arr = arr.filter(c => c.status === filters.status);
+    return arr;
+}
+
 function renderTable() {
-    if (!dataLoaded) return;
     const arr = getFilteredCustomers();
     const totalPages = Math.max(1, Math.ceil(arr.length / filters.perPage));
     if (filters.page > totalPages) filters.page = totalPages;
@@ -232,17 +312,17 @@ function renderTable() {
     } else {
         tbody.innerHTML = pageData.map(c => {
             const remain = (parseFloat(c.total) || 0) - (parseFloat(c.paid) || 0);
-            const age = calcAge(c.dateOfBirth);
             const sid = `'${c.id}'`;
             return `<tr>
                 <td style="font-weight:bold;">${esc(c.name)}</td><td>${esc(c.lastName)}</td><td>${esc(c.father)}</td><td>${esc(c.mother)}</td><td dir="ltr">${esc(c.latinName)}</td>
-                <td>${c.dateOfBirth ? getPersianDate(c.dateOfBirth) : '—'}</td><td>${age || '—'}</td><td>${esc(c.province)}</td><td>${esc(c.maritalStatus)}</td><td>${esc(c.militaryStatus)}</td>
+                <td>${c.dateOfBirth ? getPersianDate(c.dateOfBirth) : '—'}</td><td>${c.age || '—'}</td><td>${esc(c.province)}</td><td>${esc(c.maritalStatus)}</td><td>${esc(c.militaryStatus)}</td>
                 <td dir="ltr">${esc(c.passport)}</td><td>${c.passportIssueDate ? getPersianDate(c.passportIssueDate) : '—'}</td><td>${c.passportExpiryDate ? getPersianDate(c.passportExpiryDate) : '—'}</td>
                 <td dir="ltr">${esc(c.tazkira)}</td><td dir="ltr">${esc(c.codeAdab)}</td><td dir="ltr">${esc(c.phone)}</td><td dir="ltr">${esc(c.phone2)}</td>
                 <td dir="ltr">${esc(c.email)}</td><td>${esc(c.address)}</td><td>${esc(c.university)}</td><td>${esc(c.major)}</td><td>${esc(c.degree)}</td><td>${esc(c.semester)}</td><td>${esc(c.languageCert)}</td>
                 <td>${esc(c.contractNo)}</td><td>${esc(c.billNo)}</td><td>${c.startDate ? getPersianDate(c.startDate) : '—'}</td><td>${c.duration || '—'} روز</td>
                 <td>${formatUSD(c.total)}</td><td class="money-pos">${formatUSD(c.paid)}</td><td class="${remain > 0 ? 'money-neg' : 'money-pos'}">${formatUSD(remain)}</td>
-                <td>${esc(c.assignedEmployee)}</td><td>${getBadge(c.status)}</td><td>${c.lastStatusUpdate ? getPersianDate(c.lastStatusUpdate) : '—'}</td><td>${esc(c.notes)}</td>
+                <td>${esc(c.assignedEmployee)}</td><td><span class="badge b-${c.status === 'processing' ? 'process' : c.status === 'issued' ? 'issued' : c.status === 'rejected' ? 'rejected' : 'canceled'}">${STATUS_LABELS[c.status] || c.status}</span></td>
+                <td>${c.lastStatusUpdate ? getPersianDate(c.lastStatusUpdate) : '—'}</td><td>${esc(c.notes)}</td>
                 <td>${esc(c.folderName)}</td><td>${esc(c.customField1)}</td><td>${esc(c.customField2)}</td><td>${esc(c.customField3)}</td>
                 <td>
                     <button class="btn-action view" onclick="openView(${sid})"><i class="fas fa-eye"></i></button>
@@ -253,14 +333,10 @@ function renderTable() {
         }).join('');
     }
 
-    const pag = $('pagination');
-    pag.innerHTML = `<button class="page-btn" ${filters.page === 1 ? 'disabled' : ''} onclick="goPage(${filters.page - 1})">قبلی</button>
+    $('pagination').innerHTML = `<button class="page-btn" ${filters.page === 1 ? 'disabled' : ''} onclick="goPage(${filters.page - 1})">قبلی</button>
         <span class="page-info">صفحه ${formatNum(filters.page)} از ${formatNum(totalPages)}</span>
         <button class="page-btn" ${filters.page === totalPages ? 'disabled' : ''} onclick="goPage(${filters.page + 1})">بعدی</button>`;
 }
-
-/* ═════════ EDIT & SAVE ═════════ */
-const EDIT_FIELDS = ['name','lastName','latinName','father','mother','dateOfBirth','province','maritalStatus','militaryStatus','passport','passportIssueDate','passportExpiryDate','tazkira','codeAdab','phone','phone2','email','address','university','major','degree','semester','languageCert','contractNo','billNo','startDate','duration','total','paid','assignedEmployee','status','lastStatusUpdate','notes','folderName','customField1','customField2','customField3'];
 
 function openEditModal(id = null) {
     editingId = id;
@@ -269,193 +345,120 @@ function openEditModal(id = null) {
         const c = customers.find(x => x.id === id);
         $('edit-modal-title').innerText = 'ویرایش اطلاعات مشتری';
         $('edit-id').value = c.id;
-        EDIT_FIELDS.forEach(k => { const el = $('e-' + k); if (el) el.value = c[k] || ''; });
+        ['name','lastName','latinName','father','mother','dateOfBirth','province','maritalStatus','militaryStatus','passport','passportIssueDate','passportExpiryDate','tazkira','codeAdab','phone','phone2','email','address','university','major','degree','semester','languageCert','contractNo','billNo','startDate','duration','total','paid','assignedEmployee','status','lastStatusUpdate','notes','folderName','customField1','customField2','customField3'].forEach(k => { const el = $('e-' + k); if (el) el.value = c[k] || ''; });
     } else {
         $('edit-modal-title').innerText = 'ثبت مشتری جدید';
         $('edit-id').value = '';
-        EDIT_FIELDS.forEach(k => { const el = $('e-' + k); if (el) el.value = ''; });
+        document.querySelectorAll('#edit-modal input, #edit-modal select, #edit-modal textarea').forEach(el => el.value = '');
         $('e-duration').value = 60;
-        $('e-startDate').value = new Date().toISOString().slice(0, 10);
-        $('e-lastStatusUpdate').value = new Date().toISOString().slice(0, 10);
+        $('e-status').value = 'processing';
     }
     openModal('edit-modal');
 }
 
-function validateForm() {
-    let ok = true;
-    const setErr = (k, m) => { const e = $('err-' + k); if (e) { e.innerText = m; ok = false; } };
-    ['name','lastName','total','paid','duration','passport','tazkira','phone'].forEach(k => { const e = $('err-' + k); if(e) e.innerText=''; });
-
-    if (!$('e-name').value.trim()) setErr('name', 'نام الزامی است');
-    if (!$('e-lastName').value.trim()) setErr('lastName', 'تخلص الزامی است');
-    const total = parseFloat($('e-total').value), paid = parseFloat($('e-paid').value);
-    if (isNaN(total) || isNaN(paid) || paid > total) setErr('paid', 'مبالغ نامعتبر است');
-
-    const passport = $('e-passport').value.trim();
-    const tazkira = $('e-tazkira').value.trim();
-    const phone = $('e-phone').value.trim();
-    if (passport && customers.some(c => c.id !== editingId && c.passport === passport)) setErr('passport', 'این پاسپورت تکراری است');
-    if (tazkira && customers.some(c => c.id !== editingId && c.tazkira === tazkira)) setErr('tazkira', 'این تذکره تکراری است');
-    if (phone && customers.some(c => c.id !== editingId && c.phone === phone)) setErr('phone', 'این تماس تکراری است');
-
-    return ok;
-}
-
 async function saveCustomer() {
-    if (!validateForm()) { showToast('خطاهای فرم را برطرف کنید', 'error'); return; }
     const g = k => $('e-' + k).value;
-    const status = g('status');
-    const oldC = editingId ? customers.find(c => c.id === editingId) : null;
+    if (!g('name').trim() || !g('lastName').trim()) return showToast('نام و تخلص الزامی است', 'error');
     
-    const data = {};
-    EDIT_FIELDS.forEach(k => { data[k] = ['total','paid','duration'].includes(k) ? (parseFloat(g(k)) || 0) : g(k).trim(); });
-
-    if (oldC && oldC.status !== status) {
-        data.lastStatusUpdate = new Date().toISOString().slice(0, 10);
-        data.history = [...(oldC.history || []), { from: oldC.status, to: status, date: new Date().toISOString(), user: auth.currentUser?.email || 'Admin' }];
-    }
+    const data = {
+        name: g('name').trim(), lastName: g('lastName').trim(), latinName: g('latinName').trim(),
+        father: g('father').trim(), mother: g('mother').trim(), dateOfBirth: g('dateOfBirth'), province: g('province').trim(),
+        maritalStatus: g('maritalStatus'), militaryStatus: g('militaryStatus'), passport: g('passport').trim(),
+        passportIssueDate: g('passportIssueDate'), passportExpiryDate: g('passportExpiryDate'), tazkira: g('tazkira').trim(),
+        codeAdab: g('codeAdab').trim(), phone: g('phone').trim(), phone2: g('phone2').trim(), email: g('email').trim(),
+        address: g('address').trim(), university: g('university').trim(), major: g('major').trim(), degree: g('degree'),
+        semester: g('semester').trim(), languageCert: g('languageCert').trim(), contractNo: g('contractNo').trim(),
+        billNo: g('billNo').trim(), startDate: g('startDate'), duration: parseInt(g('duration')) || 60,
+        total: parseFloat(g('total')) || 0, paid: parseFloat(g('paid')) || 0, assignedEmployee: g('assignedEmployee').trim(),
+        status: g('status'), lastStatusUpdate: g('lastStatusUpdate'), notes: g('notes'),
+        folderName: g('folderName'), customField1: g('customField1'), customField2: g('customField2'), customField3: g('customField3'),
+        updatedAt: serverTimestamp()
+    };
 
     try {
-        if (editingId) await fsUpdateCustomer(editingId, data);
-        else await fsAddCustomer(data);
+        if (editingId) await updateDoc(doc(db, 'customers', editingId), data);
+        else await addDoc(CUSTOMERS_COL, { ...data, createdAt: serverTimestamp() });
         closeModal('edit-modal');
         showToast('ذخیره شد');
-    } catch (e) { showToast('خطا در ذخیره‌سازی', 'error'); }
+    } catch(e) { showToast('خطا در ذخیره‌سازی', 'error'); }
 }
 
 function deleteCustomer(id) {
-    confirmAction('حذف', 'آیا مطمئن هستید؟', async () => { await fsDeleteCustomer(id); showToast('حذف شد', 'error'); });
+    confirmAction('حذف', 'آیا مطمئن هستید؟', async () => { await deleteDoc(doc(db, 'customers', id)); showToast('حذف شد', 'error'); });
 }
 
-/* ═════════ VIEW & EXPORT ═════════ */
-function openView(id) {
-    const c = customers.find(x => x.id === id);
-    viewingId = id;
-    $('view-title').innerText = `${c.name} ${c.lastName}`;
-    const remain = (parseFloat(c.total) || 0) - (parseFloat(c.paid) || 0);
-    
-    const sections = [
-        { title: 'شخصی', rows: [['نام', c.name], ['تخلص', c.lastName], ['نام لاتین', c.latinName], ['پدر', c.father], ['مادر', c.mother], ['ولایت', c.province]] },
-        { title: 'مدارک', rows: [['پاسپورت', c.passport], ['تذکره', c.tazkira], ['کد ادب', c.codeAdab], ['تماس', c.phone], ['تماس ۲', c.phone2], ['ایمیل', c.email], ['آدرس', c.address]] },
-        { title: 'تحصیلی', rows: [['دانشگاه', c.university], ['رشته', c.major], ['مقطع', c.degree], ['مدرک زبان', c.languageCert]] },
-        { title: 'مالی', rows: [['قرارداد', c.contractNo], ['شروع', getPersianDate(c.startDate)], ['مدت', c.duration + ' روز'], ['کل', formatUSD(c.total)], ['پرداختی', formatUSD(c.paid)], ['باقی', formatUSD(remain)]] },
-        { title: 'اختصاصی', rows: [['پوشه', c.folderName], ['فیلد ۱', c.customField1], ['فیلد ۲', c.customField2], ['فیلد ۳', c.customField3]] }
-    ];
-
-    let html = sections.map(sec => `<div class="detail-section"><h4>${sec.title}</h4>${sec.rows.map(([k,v]) => `<div class="detail-row"><span>${k}</span><span>${esc(v) || '—'}</span></div>`).join('')}</div>`).join('');
-    $('view-body').innerHTML = html;
-    openModal('view-modal');
-}
-
-function exportPDF() {
-    const c = customers.find(x => x.id === viewingId);
-    html2pdf().from($('view-body')).set({ filename: `GEO_${c.name}.pdf`, jsPDF: { format: 'a4' } }).save();
-}
-function exportWord() {
-    const c = customers.find(x => x.id === viewingId);
-    const html = `<html dir="rtl"><body>${$('view-body').innerHTML}</body></html>`;
-    const url = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(html);
-    const a = document.createElement('a'); a.href = url; a.download = `GEO_${c.name}.doc`; a.click();
-}
-
-function openExportModal() { openModal('export-modal'); }
-function toggleExportAll(s) { document.querySelectorAll('#export-groups input').forEach(i => i.checked = s); }
-function exportExcel() {
-    const rows = customers.map(c => ({
-        'نام': c.name, 'تخلص': c.lastName, 'پاسپورت': c.passport, 'تماس': c.phone,
-        'دانشگاه': c.university, 'مبلغ کل': c.total, 'پرداختی': c.paid,
-        'باقی': (parseFloat(c.total)||0) - (parseFloat(c.paid)||0), 'وضعیت': STATUS_LABELS[c.status] || c.status,
-        'پوشه اسناد': c.folderName, 'فیلد ۱': c.customField1, 'فیلد ۲': c.customField2, 'فیلد ۳': c.customField3
-    }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws['!dir'] = 'rtl';
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'GEO');
-    XLSX.writeFile(wb, `GEO_${new Date().toISOString().slice(0,10)}.xlsx`);
-}
-
-/* ═════════ WHATSAPP & TOOLS ═════════ */
-const WA_FOOTER = `\n\n──────────────────\n🏢 شرکت مشاوره تحصیلی غرجستان (GEO)\n📍 آدرس: کابل، دشت برچی، قلعه نو، روبروی تالار عروسی بهار سراب، مارکیت نبوت، منزل ۳، دفتر نمبر ۵\n📞 تماس: ۰۷۰۷۸۴۶۲۹۱ | ۰۷۸۴۰۳۰۲۴۰\n📢 کانال واتساپ: [لینک کانال]`;
-
+/* ═════════ WHATSAPP & MISC ═════════ */
+const WA_FOOTER = `\n\n──────────────────\n🏢 شرکت مشاوره تحصیلی غرجستان (GEO)\n📍 آدرس: کابل، دشت برچی، قلعه نو، روبروی تالار عروسی بهار سراب، مارکیت نبوت، منزل ۳، دفتر نمبر ۵\n📞 تماس: ۰۷۰۷۸۴۶۲۹۱ | ۰۷۸۴۰۳۰۲۴۰`;
 const WA_TEMPLATES = {
-    issued: c => `سلام ${c.name} جان، امیدواریم حالتان خوب باشد. 🌸\n\nبا کمال خوشحالی به اطلاع می‌رسانیم که ویزای شما برای دانشگاه ${c.university || 'موردنظر'} صادر گردید. 🎉\nشماره قرارداد شما: ${c.contractNo || '—'}\n\nجهت تکمیل نهایی پرونده، خواهشمند است مبلغ باقی‌مانده ($${(c.total - c.paid).toLocaleString()}) را تسویه فرمایید. پس از تسویه، لطفاً جهت تحویل ویزا به دفتر مراجعه نمایید.\n\nبا آرزوی موفقیت.` + WA_FOOTER,
-    processing: c => `سلام ${c.name} جان، امیدواریم حالتان خوب باشد. 🌸\n\nبدینوسیله به اطلاع می‌رسانیم که پرونده شما (قرارداد شماره ${c.contractNo || '—'}) برای دانشگاه ${c.university || 'موردنظر'} در حال بررسی می‌باشد و مراحل اداری آن با جدیت در جریان است. ⏳\n\nبه محض دریافت نتیجه، بلافاصله شما را در جریان قرار خواهیم داد.\nاز صبر و اعتماد شما سپاسگزاریم.` + WA_FOOTER,
-    rejected: c => `سلام ${c.name} جان، امیدواریم حالتان خوب باشد. 🌸\n\nبا کمال تأسف به اطلاع می‌رسانیم که متأسفانه پرونده شما (قرارداد شماره ${c.contractNo || '—'}) برای دانشگاه ${c.university || 'موردنظر'} نتیجه مطلوب دریافت نکرد. 😔\n\nاما نگران نباشید! تیم مشاوره ما آماده است تا بهترین گزینه‌های جایگزین (نظیر ترکیه، روسیه، قزاقستان و غیره) را برای شما بررسی نماید. لطفاً جهت مشاوره رایگان با ما در تماس باشید. 🌍` + WA_FOOTER,
-    missing_docs: c => `سلام ${c.name} جان، امیدواریم حالتان خوب باشد. 🌸\n\nجهت پیشبرد سریع‌تر پرونده شما (قرارداد شماره ${c.contractNo || '—'})، نیازمند تکمیل مدارک زیر می‌باشیم: 📄\n\n✅ کپی پاسپورت معتبر\n✅ کپی تذکره\n✅ عکس پاسپورت‌سایز\n✅ مدارک تحصیلی ترجمه‌شده\n\nلطفاً در اسرع وقت مدارک فوق را به دفتر ما ارسال فرمایید.` + WA_FOOTER,
-    delay: c => `سلام ${c.name} جان، امیدواریم حالتان خوب باشد. 🌸\n\nبدینوسیله عذرخواهی ما را بابت تاخیر پیش‌آمده در روند اداری پرونده شما (قرارداد شماره ${c.contractNo || '—'}) پذیرا باشید. 🙏\n\nاین تاخیر به دلیل حجم بالای بررسی‌های سفارت بوده و پرونده شما در اولویت قرار دارد. به محض دریافت وقت سفارت، بلافاصله با شما تماس خواهیم گرفت.` + WA_FOOTER,
-    cancelled: c => `سلام ${c.name} جان،\n\nبا توجه به درخواست شما مبنی بر لغو پرونده (قرارداد شماره ${c.contractNo || '—'})، بدینوسیله لغو آن تایید می‌گردد. 🚫\n\nدر صورت تمایل به ادامه تحصیل در آینده، همواره در خدمت شما خواهیم بود.` + WA_FOOTER,
-    address_request: () => `سلام و وقت بخیر. 🌸\n\nآدرس دقیق دفتر ما به شرح زیر است:\n📍 کابل، دشت برچی، قلعه نو، روبروی تالار عروسی بهار سراب، مارکیت نبوت، منزل ۳، دفتر نمبر ۵.\n\nمنتظر حضور شما هستیم.` + WA_FOOTER,
-    greeting: () => `سلام و وقت بخیر. 🌸\n\nبه مجموعه مشاوره تحصیلی غرجستان (GEO) خوش آمدید. جهت راهنمایی درخصوص اخذ پذیرش، ویزا و مشاوره تحصیلی، لطفاً سوال خود را بفرمایید تا همکاران ما در اسرع وقت پاسخگوی شما باشند. 🙏` + WA_FOOTER
+    issued: c => `سلام ${c.name} جان، ویزای شما برای دانشگاه ${c.university || 'موردنظر'} صادر گردید. 🎉\nشماره قرارداد: ${c.contractNo || '—'}\nلطفاً جهت تسویه و تحویل ویزا به دفتر مراجعه فرمایید.` + WA_FOOTER,
+    processing: c => `سلام ${c.name} جان، پرونده شما (قرارداد ${c.contractNo || '—'}) در حال بررسی است. ⏳\nبه محض دریافت نتیجه اطلاع خواهیم داد.` + WA_FOOTER,
+    rejected: c => `سلام ${c.name} جان، با تاسف پرونده شما (قرارداد ${c.contractNo || '—'}) نتیجه مطلوب دریافت نکرد. 😔\nلطفاً برای مشاوره جایگزین با ما در تماس باشید.` + WA_FOOTER,
+    missing_docs: c => `سلام ${c.name} جان، جهت پیشبرد پرونده (${c.contractNo || '—'}) نیازمند تکمیل مدارک هستیم. 📄\nلطفاً به دفتر مراجعه فرمایید.` + WA_FOOTER,
+    delay: c => `سلام ${c.name} جان، بابت تاخیر در روند اداری پرونده (${c.contractNo || '—'}) عذرخواهی می‌کنیم. 🙏\nپرونده شما در اولویت است.` + WA_FOOTER,
+    cancelled: c => `سلام ${c.name} جان، لغو پرونده (${c.contractNo || '—'}) تایید گردید.` + WA_FOOTER,
+    address_request: () => `سلام و وقت بخیر. 🌸\nآدرس دقیق دفتر ما:\n📍 کابل، دشت برچی، قلعه نو، روبروی تالار بهار سراب، مارکیت نبوت، منزل ۳.\nمنتظر حضور شما هستیم.` + WA_FOOTER,
+    greeting: () => `سلام و وقت بخیر. 🌸\nبه مجموعه GEO خوش آمدید. جهت مشاوره تحصیلی، سوال خود را بفرمایید.` + WA_FOOTER
 };
 
 function populateWaDropdown() {
     const sel = $('wa-customer');
-    sel.innerHTML = '<option value="custom">-- شماره غیر مشتری --</option>' + customers.map(c => `<option value="${c.id}">${c.name} ${c.lastName} - ${c.contractNo||'بدون قرارداد'}</option>`).join('');
+    sel.innerHTML = '<option value="custom">-- شماره غیر مشتری --</option>' + customers.map(c => `<option value="${c.id}">${c.name} ${c.lastName}</option>`).join('');
 }
-
 function onWaCustomerChange() {
     const id = $('wa-customer').value;
     if (id !== 'custom') {
         const c = customers.find(x => x.id === id);
         if (c) $('wa-phone').value = c.phone || '';
-    } else {
-        $('wa-phone').value = '';
-    }
+    } else $('wa-phone').value = '';
     generateWaMessage();
 }
-
 function generateWaMessage() {
     const id = $('wa-customer').value;
     const tpl = $('wa-template').value;
     if (!tpl) { $('wa-preview').value = ''; return; }
-    
-    let c = { name: 'همراه گرامی', university: '', contractNo: '', total: 0, paid: 0 };
+    let c = { name: 'همراه گرامی', university: '', contractNo: '' };
     if (id !== 'custom') c = customers.find(x => x.id === id) || c;
-    
     $('wa-preview').value = WA_TEMPLATES[tpl](c);
 }
-
-function copyWaMessage() {
-    const t = $('wa-preview');
-    if (!t.value) return;
-    t.select(); document.execCommand('copy');
-    showToast('کپی شد');
-}
-
+function copyWaMessage() { const t = $('wa-preview'); if(t.value) { t.select(); document.execCommand('copy'); showToast('کپی شد'); } }
 function sendWaMessage() {
     let phone = $('wa-phone').value.replace(/\D/g, '');
-    const msg = $('wa-preview').value;
-    if (!phone || !msg) return showToast('شماره یا پیام خالی است', 'error');
     if (phone.startsWith('0')) phone = '93' + phone.slice(1);
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+    if (phone && $('wa-preview').value) window.open(`https://wa.me/${phone}?text=${encodeURIComponent($('wa-preview').value)}`, '_blank');
 }
 
-/* ═════════ UTILS & INIT ═════════ */
+/* ═════════ INIT & UTILS ═════════ */
 function openModal(id) { $(id).classList.add('active'); }
 function closeModal(id) { $(id).classList.remove('active'); }
 function confirmAction(title, msg, cb) { $('confirm-title').innerText = title; $('confirm-message').innerText = msg; $('confirm-yes-btn').onclick = () => { closeModal('confirm-modal'); cb(); }; openModal('confirm-modal'); }
+function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.main-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    $('view-' + tab)?.classList.add('active');
+    $('nav-' + tab)?.classList.add('active');
+    if (tab === 'customers') renderTable();
+    if (tab === 'home') renderHomeCharts();
+}
+function filterFromStat(s) { $('status-filter').value = s; switchTab('customers'); onSearch(); }
+function onSearch() { filters.search = $('search-input').value.trim().toLowerCase(); filters.status = $('status-filter').value; filters.page = 1; renderTable(); }
+function goPage(p) { filters.page = p; renderTable(); }
+function toggleTheme() { const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); $('theme-icon').className = 'fas fa-' + (t === 'dark' ? 'sun' : 'moon'); localStorage.setItem(STORAGE.theme, t); }
+function setTheme(t) { document.documentElement.setAttribute('data-theme', t); $('theme-icon').className = 'fas fa-' + (t === 'dark' ? 'sun' : 'moon'); localStorage.setItem(STORAGE.theme, t); $('theme-btn-light').classList.toggle('active', t==='light'); $('theme-btn-dark').classList.toggle('active', t==='dark'); }
 
-let calcStr = '';
-function calcKey(v) {
-    const screen = $('calc-screen');
-    if (v === 'C') { calcStr = ''; screen.innerText = '0'; return; }
-    if (v === '=') { try { calcStr = eval(calcStr).toString(); screen.innerText = calcStr; } catch { screen.innerText = 'خطا'; } return; }
-    calcStr += v; screen.innerText = calcStr;
+let chart1, chart2;
+function renderHomeCharts() {
+    const s = $('home-status-chart'), f = $('home-finance-chart');
+    if (chart1) chart1.destroy(); if (chart2) chart2.destroy();
+    if(!s || !f) return;
+    chart1 = new Chart(s, { type: 'doughnut', data: { labels: ['صادر','بررسی','رد','کنسل'], datasets: [{ data: [customers.filter(c=>c.status==='issued').length, customers.filter(c=>c.status==='processing').length, customers.filter(c=>c.status==='rejected').length, customers.filter(c=>c.status==='canceled').length], backgroundColor: ['#2b5a45','#c3a06c','#dc2626','#888'] }] }, options: { cutout: '60%' } });
+    const tm = customers.reduce((a,b)=>a+(parseFloat(b.total)||0),0), pm = customers.reduce((a,b)=>a+(parseFloat(b.paid)||0),0);
+    chart2 = new Chart(f, { type: 'bar', data: { labels: ['کل','پرداخت','باقی'], datasets: [{ data: [tm,pm,tm-pm], backgroundColor: ['#c3a06c','#2b5a45','#dc2626'] }] }, options: { plugins: { legend: { display: false } } } });
 }
 
 function initApp() {
-    const theme = localStorage.getItem(STORAGE.theme);
-    applyTheme(theme || 'light', false);
-    $('page-date').innerText = new Intl.DateTimeFormat('fa-IR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date());
+    const t = localStorage.getItem(STORAGE.theme) || 'light';
+    setTheme(t);
     renderAll();
-    setInterval(() => { $('page-date').innerText = new Intl.DateTimeFormat('fa-IR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date()); }, 60000);
 }
-
-function renderAll() {
-    renderStats();
-    renderTable();
-    if (currentTab === 'home') renderHomeCharts();
-}
-
-// Global Exposure
-Object.assign(window, { switchTab, filterFromStat, onSearch, goPage, setSort, openEditModal, saveCustomer, deleteCustomer, openView, exportPDF, exportWord, openExportModal, toggleExportAll, exportExcel, onWaCustomerChange, generateWaMessage, copyWaMessage, sendWaMessage, logout, toggleTheme, setTheme, togglePassword, closeModal, openModal, calcKey });
+Object.assign(window, { switchTab, filterFromStat, onSearch, goPage, openEditModal, saveCustomer, deleteCustomer, openView, exportPDF, exportWord, openExportModal, toggleExportAll, exportExcel, onWaCustomerChange, generateWaMessage, copyWaMessage, sendWaMessage, logout, toggleTheme, setTheme, togglePassword, closeModal, openModal, calcKey, openAddUserForm, editUser, saveUser, deleteUser, resetUserPassword });
