@@ -187,7 +187,8 @@ function subscribeCustomers() {
                 ...data,
                 id: d.id,
                 createdAt: toISO(data.createdAt) || new Date().toISOString(),
-                updatedAt: toISO(data.updatedAt) || new Date().toISOString()
+                updatedAt: toISO(data.updatedAt) || new Date().toISOString(),
+                history: data.history || [] // تاریخچه پرونده
             };
         });
         dataLoaded = true;
@@ -658,7 +659,7 @@ function validateForm() {
     let ok = true;
     const clearErr = k => { const e = $('err-' + k); if (e) e.innerText = ''; $('e-' + k)?.classList.remove('invalid'); };
     const setErr = (k, m) => { const e = $('err-' + k); if (e) e.innerText = m; $('e-' + k)?.classList.add('invalid'); ok = false; };
-    ['name', 'lastName', 'total', 'paid', 'duration'].forEach(clearErr);
+    ['name', 'lastName', 'total', 'paid', 'duration', 'passport', 'tazkira', 'phone'].forEach(clearErr);
 
     if (!$('e-name').value.trim()) setErr('name', 'نام الزامی است');
     if (!$('e-lastName').value.trim()) setErr('lastName', 'تخلص الزامی است');
@@ -668,8 +669,16 @@ function validateForm() {
     if (!isNaN(total) && !isNaN(paid) && paid > total) setErr('paid', 'بیشتر از مبلغ کل');
     if (isNaN(dur) || dur <= 0) setErr('duration', 'مدت باید > 0');
 
+    // بررسی تکراری بودن
+    const passport = $('e-passport').value.trim();
+    const tazkira = $('e-tazkira').value.trim();
+    const phone = $('e-phone').value.trim();
+    if (passport && customers.some(c => c.id !== editingId && c.passport === passport)) setErr('passport', 'این شماره پاسپورت قبلاً ثبت شده است');
+    if (tazkira && customers.some(c => c.id !== editingId && c.tazkira === tazkira)) setErr('tazkira', 'این شماره تذکره قبلاً ثبت شده است');
+    if (phone && customers.some(c => c.id !== editingId && c.phone === phone)) setErr('phone', 'این شماره تماس قبلاً ثبت شده است');
+
     if (!ok) {
-        const tabs = { name: 'personal', lastName: 'personal', total: 'finance', paid: 'finance', duration: 'finance' };
+        const tabs = { name: 'personal', lastName: 'personal', total: 'finance', paid: 'finance', duration: 'finance', passport: 'docs', tazkira: 'docs', phone: 'docs' };
         const firstErr = Object.keys(tabs).find(k => $('err-' + k)?.innerText);
         if (firstErr) {
             document.querySelectorAll('.form-tab').forEach(t => t.classList.remove('active'));
@@ -707,6 +716,17 @@ async function saveCustomer() {
         notes: g('notes')
     };
 
+    // ثبت تاریخچه تغییر وضعیت
+    if (statusChanged) {
+        if (!data.history) data.history = [];
+        data.history.push({
+            from: oldC.status,
+            to: status,
+            date: new Date().toISOString(),
+            user: auth.currentUser?.email || 'نامشخص'
+        });
+    }
+
     try {
         if (editingId) {
             await fsUpdateCustomer(editingId, data);
@@ -732,7 +752,7 @@ function deleteCustomer(id) {
     });
 }
 
-/* ═════════ VIEW DETAIL ═════════ */
+/* ═════════ VIEW DETAIL & PDF/WORD ═════════ */
 function openView(id) {
     const c = customers.find(x => x.id === id);
     if (!c) return;
@@ -751,15 +771,57 @@ function openView(id) {
         { title: 'قرارداد و مالی', rows: [['شماره قرارداد', c.contractNo], ['نمبر بل', c.billNo], ['تاریخ شروع', getPersianDate(c.startDate)], ['مدت', c.duration ? formatNum(c.duration) + ' روز' : '—'], ['تاریخ پایان', endD ? getPersianDate(endD) : '—'], ['مبلغ کل', formatUSD(c.total)], ['پرداختی', formatUSD(c.paid)], ['باقی‌مانده', formatUSD(remain)], ['کارمند مسئول', c.assignedEmployee]] },
         { title: 'وضعیت پرونده', rows: [['وضعیت', STATUS_LABELS[c.status] || c.status], ['آخرین تغییر', c.lastStatusUpdate ? getPersianDate(c.lastStatusUpdate) : '—'], ['وضعیت زمانی', daysText], ['تاریخ ثبت', getPersianDateLong(c.createdAt)], ['آخرین ویرایش', getPersianDateLong(c.updatedAt)], ['توضیحات', c.notes]] }
     ];
+
+    let historyHTML = '';
+    if (c.history && c.history.length > 0) {
+        historyHTML = `<div class="detail-section"><h4>تاریخچه وضعیت</h4>
+            ${c.history.map(h => `<div class="detail-row"><span>${getPersianDate(h.date)}</span><span>${STATUS_LABELS[h.from] || h.from} ← ${STATUS_LABELS[h.to] || h.to} (${h.user})</span></div>`).join('')}
+        </div>`;
+    }
+
     $('view-body').innerHTML = sections.map(sec => `
         <div class="detail-section">
             <h4>${esc(sec.title)}</h4>
             ${sec.rows.map(([k, v]) => `<div class="detail-row"><span>${esc(k)}</span><span>${esc(v) || '—'}</span></div>`).join('')}
         </div>
-    `).join('');
+    `).join('') + historyHTML;
     openModal('view-modal');
 }
+
 function editFromView() { closeModal('view-modal'); if (viewingId) openEdit(viewingId); }
+
+function exportPDF() {
+    if (!viewingId) return;
+    const c = customers.find(x => x.id === viewingId);
+    if (!c) return;
+    const element = $('view-body');
+    const opt = {
+        margin: 10,
+        filename: `GEO_${c.name}_${c.lastName}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+    html2pdf().set(opt).from(element).save();
+    showToast('در حال آماده‌سازی PDF...', 'info');
+}
+
+function exportWord() {
+    if (!viewingId) return;
+    const c = customers.find(x => x.id === viewingId);
+    if (!c) return;
+    const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Customer</title><style>body{font-family:Tahoma; direction:rtl;}</style></head><body>";
+    const footer = "</body></html>";
+    const sourceHTML = header + $('view-body').innerHTML + footer;
+    const source = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(sourceHTML);
+    const fileDownload = document.createElement("a");
+    document.body.appendChild(fileDownload);
+    fileDownload.href = source;
+    fileDownload.download = `GEO_${c.name}_${c.lastName}.doc`;
+    fileDownload.click();
+    document.body.removeChild(fileDownload);
+    showToast('فایل Word دانلود شد');
+}
 
 /* ═════════ MODALS ═════════ */
 function openModal(id) { $(id).classList.add('active'); document.body.style.overflow = 'hidden'; }
@@ -1175,11 +1237,11 @@ function togglePassword() {
     else { inp.type = 'password'; icon.className = 'fas fa-eye'; }
 }
 
-/* ═════════ EXPOSE TO GLOBAL (for inline handlers) ═════════ */
+/* ═════════ EXPOSE TO GLOBAL ═════════ */
 Object.assign(window, {
     switchTab, quickAccess, toggleTheme, setTheme, logout,
     toggleCustomSelect, setStatusFilter, onSearch, setSort, goPage,
-    openEdit, saveCustomer, deleteCustomer, openView, editFromView,
+    openEdit, saveCustomer, deleteCustomer, openView, editFromView, exportPDF, exportWord,
     closeModal, confirmAction, calcKey, onRateChange, convertFromAFN, convertFromUSD,
     populateMessageDropdown, onMsgCustomerChange, generateMessage, copyMessage, sendWhatsApp,
     saveNotes, clearNotes, onNotesInput, updateAgeDisplay,

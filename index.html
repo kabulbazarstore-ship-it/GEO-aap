@@ -11,6 +11,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- افزودن کتابخانه ساخت PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <link rel="stylesheet" href="style.css">
     <title>GEO | سیستم جامع مدیریت</title>
 </head>
@@ -74,13 +76,13 @@
 </header>
 
 <main id="view-home" class="main-content active">
+    <!-- (همان کدهای قبلی آمار و دسترسی سریع بدون تغییر) -->
     <div class="stats-row">
         <div class="stat-card"><div class="stat-icon blue"><i class="fas fa-users"></i></div><div class="stat-body"><h4 id="stat-total">0</h4><span>کل مشتریان</span></div></div>
         <div class="stat-card"><div class="stat-icon green"><i class="fas fa-check-circle"></i></div><div class="stat-body"><h4 id="stat-issued">0</h4><span>صادر شده</span></div></div>
         <div class="stat-card"><div class="stat-icon gold"><i class="fas fa-spinner"></i></div><div class="stat-body"><h4 id="stat-process">0</h4><span>در حال بررسی</span></div></div>
         <div class="stat-card"><div class="stat-icon red"><i class="fas fa-times-circle"></i></div><div class="stat-body"><h4 id="stat-rejected">0</h4><span>رد / کنسلی</span></div></div>
     </div>
-
     <div class="section-title"><i class="fas fa-th-large"></i> دسترسی سریع</div>
     <div class="qa-grid">
         <div class="qa-card" onclick="quickAccess('customers')"><div class="qa-ic blue"><i class="fas fa-users"></i></div><span>مشتریان</span></div>
@@ -94,7 +96,6 @@
         <div class="qa-card" onclick="quickAccess('tools')"><div class="qa-ic green"><i class="fas fa-toolbox"></i></div><span>ابزارها</span></div>
         <div class="qa-card" onclick="quickAccess('archive')"><div class="qa-ic gray"><i class="fas fa-box-archive"></i></div><span>بایگانی</span></div>
     </div>
-
     <div class="mini-charts">
         <div class="mini-chart-card"><h4><i class="fas fa-pie-chart"></i> آمار کلی</h4><div class="chart-wrap"><canvas id="home-status-chart"></canvas></div></div>
         <div class="mini-chart-card"><h4><i class="fas fa-chart-simple"></i> خلاصه مالی</h4><div class="chart-wrap"><canvas id="home-finance-chart"></canvas></div></div>
@@ -102,6 +103,7 @@
 </main>
 
 <main id="view-customers" class="main-content">
+    <!-- (همان فیلترها و جدول بدون تغییر) -->
     <div class="filter-bar">
         <input type="search" id="search-input" placeholder="جستجو (نام، پاسپورت، قرارداد، تماس…)" oninput="onSearch()">
         <div class="custom-select" id="status-custom-select">
@@ -128,7 +130,6 @@
             </div>
         </div>
     </div>
-
     <div class="table-container">
         <div class="table-header">
             <h3>فهرست کامل مشتریان</h3>
@@ -137,6 +138,7 @@
                 <button class="btn-secondary" onclick="window.print()"><i class="fas fa-print"></i> چاپ</button>
             </div>
         </div>
+        <!-- جدول اینجا قرار دارد -->
         <div class="table-responsive">
             <table>
                 <thead>
@@ -168,6 +170,7 @@
 </main>
 
 <main id="view-reports" class="main-content">
+    <!-- (همان کدهای گزارشات) -->
     <div class="report-section">
         <h3><i class="fas fa-chart-pie"></i> گزارش کلی</h3>
         <div class="report-grid">
@@ -320,12 +323,12 @@
             </div>
             <div class="tab-pane" id="tab-docs">
                 <div class="form-grid">
-                    <div class="form-group"><label>شماره پاسپورت</label><input type="text" id="e-passport" dir="ltr"></div>
+                    <div class="form-group"><label>شماره پاسپورت</label><input type="text" id="e-passport" dir="ltr"><div class="form-error" id="err-passport"></div></div>
                     <div class="form-group"><label>تاریخ صدور پاسپورت</label><input type="date" id="e-passportIssueDate" dir="ltr"></div>
                     <div class="form-group"><label>تاریخ انقضای پاسپورت</label><input type="date" id="e-passportExpiryDate" dir="ltr"></div>
-                    <div class="form-group"><label>شماره تذکره</label><input type="text" id="e-tazkira" dir="ltr"></div>
+                    <div class="form-group"><label>شماره تذکره</label><input type="text" id="e-tazkira" dir="ltr"><div class="form-error" id="err-tazkira"></div></div>
                     <div class="form-group"><label>کد ادب</label><input type="text" id="e-codeAdab" dir="ltr"></div>
-                    <div class="form-group"><label>تماس ۱</label><input type="tel" id="e-phone" dir="ltr"></div>
+                    <div class="form-group"><label>تماس ۱</label><input type="tel" id="e-phone" dir="ltr"><div class="form-error" id="err-phone"></div></div>
                     <div class="form-group"><label>تماس ۲</label><input type="tel" id="e-phone2" dir="ltr"></div>
                     <div class="form-group"><label>ایمیل</label><input type="email" id="e-email" dir="ltr"></div>
                     <div class="form-group full"><label>آدرس دقیق</label><textarea id="e-address" rows="2"></textarea></div>
@@ -366,17 +369,30 @@
     </div>
 </div>
 
-<!-- ═══ VIEW MODAL ═══ -->
+<!-- ═══ VIEW MODAL (با دکمه‌های PDF و Word و تاریخچه) ═══ -->
 <div class="modal-overlay" id="view-modal">
     <div class="modal-content" style="max-width:680px;">
-        <div class="modal-header"><h3 id="view-title">جزئیات مشتری</h3><button class="close-btn" onclick="closeModal('view-modal')"><i class="fas fa-times"></i></button></div>
+        <div class="modal-header">
+            <h3 id="view-title">جزئیات مشتری</h3>
+            <button class="close-btn" onclick="closeModal('view-modal')"><i class="fas fa-times"></i></button>
+        </div>
         <div class="modal-body" id="view-body"></div>
-        <div class="modal-footer"><button class="btn-primary gray" onclick="closeModal('view-modal')">بستن</button><button class="btn-primary" onclick="editFromView()"><i class="fas fa-edit"></i> ویرایش</button></div>
+        <div class="modal-footer" style="justify-content: space-between;">
+            <div>
+                <button class="btn-primary green" onclick="exportPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+                <button class="btn-primary" onclick="exportWord()"><i class="fas fa-file-word"></i> Word</button>
+            </div>
+            <div>
+                <button class="btn-primary gray" onclick="closeModal('view-modal')">بستن</button>
+                <button class="btn-primary" onclick="editFromView()"><i class="fas fa-edit"></i> ویرایش</button>
+            </div>
+        </div>
     </div>
 </div>
 
 <!-- ═══ EXPORT MODAL ═══ -->
 <div class="modal-overlay" id="export-modal">
+    <!-- (بدون تغییر) -->
     <div class="modal-content" style="max-width:720px;">
         <div class="modal-header"><h3>خروجی اکسل جامع</h3><button class="close-btn" onclick="closeModal('export-modal')"><i class="fas fa-times"></i></button></div>
         <div class="modal-body">
@@ -402,7 +418,6 @@
 </div>
 
 </div><!-- /app-container -->
-
 <script type="module" src="app.js"></script>
 </body>
 </html>
