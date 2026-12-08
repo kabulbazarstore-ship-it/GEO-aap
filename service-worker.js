@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'geo-v3.0.0';
+const CACHE_VERSION = 'geo-v6.0.0'; // نسخه جدید
 const APP_SHELL = [
     './',
     './index.html',
@@ -9,7 +9,6 @@ const APP_SHELL = [
     './icon-512.png'
 ];
 
-/* Install: precache app shell */
 self.addEventListener('install', event => {
     event.waitUntil(
         caches.open(CACHE_VERSION)
@@ -18,7 +17,6 @@ self.addEventListener('install', event => {
     );
 });
 
-/* Activate: cleanup old caches */
 self.addEventListener('activate', event => {
     event.waitUntil(
         caches.keys().then(keys => Promise.all(
@@ -27,20 +25,25 @@ self.addEventListener('activate', event => {
     );
 });
 
-/* Fetch: cache-first for app shell, network-first with cache fallback for others */
 self.addEventListener('fetch', event => {
     if (event.request.method !== 'GET') return;
     const url = new URL(event.request.url);
 
-    // Skip Firebase, Google APIs (always live)
-    if (url.hostname.includes('googleapis.com') ||
-        url.hostname.includes('firebase') ||
-        url.hostname.includes('firebaseio') ||
-        url.hostname.includes('gstatic.com')) {
+    if (url.hostname.includes('googleapis.com') || url.hostname.includes('firebase') || url.hostname.includes('firebaseio') || url.hostname.includes('gstatic.com')) {
         return;
     }
 
-    // Local app shell → cache-first
+    if (url.pathname.endsWith('/') || url.pathname.endsWith('index.html')) {
+        event.respondWith(
+            fetch(event.request).then(res => {
+                const clone = res.clone();
+                caches.open(CACHE_VERSION).then(c => c.put(event.request, clone));
+                return res;
+            }).catch(() => caches.match(event.request))
+        );
+        return;
+    }
+
     if (url.origin === location.origin) {
         event.respondWith(
             caches.match(event.request).then(cached => {
@@ -57,7 +60,6 @@ self.addEventListener('fetch', event => {
         return;
     }
 
-    // CDN resources → stale-while-revalidate
     event.respondWith(
         caches.match(event.request).then(cached => {
             const network = fetch(event.request).then(res => {
@@ -72,7 +74,6 @@ self.addEventListener('fetch', event => {
     );
 });
 
-/* Message handler for manual cache clear */
 self.addEventListener('message', event => {
     if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });
