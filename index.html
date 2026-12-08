@@ -6,268 +6,20 @@
     <meta name="theme-color" content="#7b1d2b">
     <meta name="description" content="GEO | سیستم جامع مدیریت مشاوره تحصیلی غرجستان">
     
-    <!-- لینک فاوآیکون (لوگوی تب مرورگر) -->
     <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="manifest" href="manifest.json">
 
-    <!-- Fonts & Icons -->
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/misc/Farsi-Digits/font-face.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <!-- Libraries -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <title>GEO | سیستم جامع مدیریت</title>
-
-    <style>
-        /* ═════════ THEME VARIABLES ═════════ */
-        :root, html[data-theme="light"] {
-            --bg-body: #f8f4ea; --bg-card: #ffffff; --bg-input: #fdfcf7; --bg-soft: #f5efe2;
-            --maroon: #7b1d2b; --maroon-dark: #5f1622; --maroon-light: #f9ebeb;
-            --gold: #c3a06c; --gold-light: #f5ead5;
-            --green: #2b5a45; --green-light: #e3eee8;
-            --blue: #4a6572; --blue-light: #e6edf0;
-            --red: #dc2626; --gray: #888888;
-            --text-main: #333333; --text-muted: #888888; --border-color: #ebdcd3;
-            --shadow-sm: 0 2px 8px rgba(0,0,0,0.03); --shadow-md: 0 4px 15px rgba(0,0,0,0.06);
-            --radius: 16px;
-        }
-        html[data-theme="dark"] {
-            --bg-body: #0a0a0a; --bg-card: #161616; --bg-input: #1e1e1e; --bg-soft: #101010;
-            --maroon: #a52a3e; --maroon-dark: #7b1d2b; --maroon-light: #3a1820;
-            --gold: #d4b47f; --gold-light: #3a2f1f;
-            --green: #4a8f6e; --green-light: #16332a;
-            --blue: #6b8fa0; --blue-light: #1a2a30;
-            --red: #ef4444; --gray: #999999;
-            --text-main: #e8e8e8; --text-muted: #999999; --border-color: #2a2a2a;
-            --shadow-sm: 0 2px 8px rgba(0,0,0,0.3); --shadow-md: 0 4px 15px rgba(0,0,0,0.4);
-            --radius: 16px;
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Vazirmatn', sans-serif; -webkit-tap-highlight-color: transparent; }
-        html, body { height: 100%; }
-        body { background: var(--bg-body); color: var(--text-main); overflow: hidden; transition: background 0.3s, color 0.3s; }
-        button { font-family: inherit; cursor: pointer; }
-
-        /* ═════════ LOADING & LOGIN ═════════ */
-        .loading-screen { position: fixed; inset: 0; background: var(--bg-body); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; z-index: 5000; color: var(--text-muted); }
-        .spinner { width: 50px; height: 50px; border: 4px solid var(--border-color); border-top-color: var(--maroon); border-radius: 50%; animation: spin 0.8s linear infinite; }
-        @keyframes spin { to { transform: rotate(360deg); } }
-
-        .login-screen { position: fixed; inset: 0; display: flex; justify-content: center; align-items: center; background: linear-gradient(135deg, var(--bg-body) 0%, var(--bg-soft) 100%); z-index: 4000; padding: 16px; }
-        .login-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 22px; padding: 36px 28px; width: 100%; max-width: 400px; box-shadow: 0 20px 60px rgba(123, 29, 43, 0.15); text-align: center; }
-        
-        /* استایل جدید برای نمایش عکس لوگو در صفحه ورود */
-        .login-logo { width: 90px; height: 90px; margin: 0 auto 16px; background: transparent; border-radius: 50%; display: flex; justify-content: center; align-items: center; overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,0.1); border: 3px solid var(--gold); }
-        .login-logo img { width: 100%; height: 100%; object-fit: cover; }
-
-        .login-card h1 { font-size: 1.7rem; font-weight: 800; color: var(--maroon); margin-bottom: 4px; letter-spacing: 2px; }
-        .login-subtitle { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 26px; }
-        .login-field { margin-bottom: 14px; text-align: right; }
-        .login-field label { display: block; font-size: 0.78rem; color: var(--text-muted); font-weight: 700; margin-bottom: 6px; }
-        .login-field input { width: 100%; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-input); font-family: inherit; font-size: 0.9rem; outline: none; color: var(--text-main); transition: 0.15s; }
-        .login-field input:focus { border-color: var(--maroon); background: var(--bg-card); }
-        .password-wrap { position: relative; }
-        .password-wrap input { padding-left: 44px; }
-        .pw-toggle { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); padding: 6px; font-size: 0.9rem; }
-        .pw-toggle:hover { color: var(--maroon); }
-        .login-error { color: var(--red); font-size: 0.78rem; min-height: 20px; font-weight: 600; margin-bottom: 8px; text-align: center; }
-        .login-btn { width: 100%; padding: 13px; background: var(--maroon); color: white; border: none; border-radius: 10px; font-family: inherit; font-weight: 800; font-size: 0.95rem; transition: 0.2s; }
-        .login-btn:hover:not(:disabled) { background: var(--maroon-dark); transform: translateY(-1px); }
-        .login-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-        .login-footer { margin-top: 22px; font-size: 0.72rem; color: var(--text-muted); }
-
-        /* ═════════ APP LAYOUT ═════════ */
-        .app-container { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-        .top-header { background: var(--maroon); color: white; padding: 14px 20px; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 15px rgba(123, 29, 43, 0.2); z-index: 100; flex-shrink: 0; }
-        
-        /* استایل جدید برای لوگو در هدر بالای برنامه */
-        .header-title { display: flex; align-items: center; gap: 10px; }
-        .header-logo { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--gold); object-fit: cover; background: #fff;}
-        .header-title h2 { font-size: 1.15rem; font-weight: 800; }
-        .header-title p { font-size: 0.72rem; opacity: 0.85; margin-top: 3px; }
-
-        .header-actions { display: flex; gap: 10px; align-items: center; }
-        .user-badge { display: flex; align-items: center; gap: 5px; font-size: 0.8rem; background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 10px; }
-        .theme-toggle { width: 38px; height: 38px; background: rgba(255,255,255,0.15); border: none; color: white; border-radius: 10px; display: flex; justify-content: center; align-items: center; font-size: 1rem; transition: 0.2s; }
-        .theme-toggle:hover { background: rgba(255,255,255,0.28); transform: scale(1.05); }
-
-        .main-content { flex: 1; overflow-y: auto; padding: 14px; padding-bottom: 100px; display: none; }
-        .main-content.active { display: block; animation: fadeIn 0.25s; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-
-        /* ═════════ STATS & QUICK ACCESS ═════════ */
-        .stats-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
-        @media (min-width: 768px) { .stats-row { grid-template-columns: repeat(5, 1fr); } }
-        .stat-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow-sm); transition: 0.2s; min-height: 64px; cursor: pointer; }
-        .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
-        .stat-icon { width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0; display: flex; justify-content: center; align-items: center; font-size: 0.9rem; }
-        .stat-icon.blue { background: var(--blue-light); color: var(--blue); }
-        .stat-icon.green { background: var(--green-light); color: var(--green); }
-        .stat-icon.gold { background: var(--gold-light); color: var(--gold); }
-        .stat-icon.red { background: rgba(220,38,38,0.12); color: var(--red); }
-        .stat-icon.gray { background: rgba(136,136,136,0.15); color: var(--gray); }
-        .stat-body { display: flex; flex-direction: column; gap: 1px; }
-        .stat-body h4 { font-size: 1.1rem; font-weight: 800; color: var(--text-main); line-height: 1.1; }
-        .stat-body span { font-size: 0.65rem; color: var(--text-muted); font-weight: 600; }
-
-        .section-title { font-size: 0.95rem; font-weight: 800; color: var(--maroon); display: flex; align-items: center; gap: 6px; margin-bottom: 10px; padding: 0 4px; user-select: none; }
-        .qa-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
-        @media (min-width: 640px) { .qa-grid { grid-template-columns: repeat(3, 1fr); } }
-        @media (min-width: 900px) { .qa-grid { grid-template-columns: repeat(5, 1fr); } }
-        .qa-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 12px; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow-sm); transition: 0.2s; cursor: pointer; min-height: 62px; }
-        .qa-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--maroon); }
-        .qa-ic { width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0; display: flex; justify-content: center; align-items: center; color: white; font-size: 1.05rem; }
-        .qa-ic.blue { background: var(--blue); }
-        .qa-ic.green { background: var(--green); }
-        .qa-ic.gold { background: var(--gold); }
-        .qa-ic.maroon { background: var(--maroon); }
-        .qa-ic.gray { background: var(--gray); }
-        .qa-ic.whatsapp { background: #25D366; }
-        .qa-card span { font-size: 0.82rem; font-weight: 700; color: var(--text-main); }
-
-        /* ═════════ CHARTS ═════════ */
-        .mini-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
-        @media (max-width: 480px) { .mini-charts { grid-template-columns: 1fr; } }
-        .mini-chart-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; box-shadow: var(--shadow-sm); }
-        .mini-chart-card h4 { font-size: 0.78rem; color: var(--maroon); font-weight: 800; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
-        .mini-chart-card .chart-wrap { height: 140px; position: relative; }
-
-        /* ═════════ TABLES ═════════ */
-        .table-container { background: var(--bg-card); border-radius: var(--radius); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: 14px; }
-        .filter-bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; padding: 10px; background: var(--bg-soft); border-bottom: 1px solid var(--border-color); }
-        .filter-bar input[type="search"] { flex: 1; min-width: 200px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card); font-family: inherit; font-size: 0.82rem; outline: none; color: var(--text-main); }
-        .filter-select { padding: 10px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card); font-family: inherit; font-size: 0.82rem; color: var(--text-main); outline: none; }
-        .btn-export { background: var(--green); color: white; border: none; padding: 10px 15px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-        .btn-export:hover { filter: brightness(1.15); }
-
-        .table-responsive { overflow-x: auto; width: 100%; max-height: 65vh; }
-        table { width: 100%; border-collapse: collapse; text-align: right; font-size: 0.76rem; white-space: nowrap; min-width: 2800px; }
-        th { background: var(--bg-soft); color: var(--text-muted); padding: 10px 8px; font-weight: 700; border-bottom: 2px solid var(--border-color); position: sticky; top: 0; cursor: pointer; user-select: none; font-size: 0.72rem; z-index: 10; }
-        th:hover { color: var(--maroon); }
-        td { padding: 10px 8px; border-bottom: 1px solid var(--border-color); color: var(--text-main); }
-        tr:hover td { background: var(--bg-soft); }
-        .empty-state { text-align: center; color: var(--text-muted); padding: 30px !important; }
-
-        .badge { padding: 3px 8px; border-radius: 6px; font-size: 0.68rem; font-weight: 800; display: inline-block; }
-        .b-issued { background: var(--green-light); color: var(--green); }
-        .b-process { background: var(--gold-light); color: var(--gold); }
-        .b-rejected { background: rgba(220,38,38,0.12); color: var(--red); }
-        .b-canceled { background: rgba(136,136,136,0.15); color: var(--gray); }
-        .money-pos { color: var(--green); font-weight: 700; }
-        .money-neg { color: var(--red); font-weight: 700; }
-
-        .btn-action { background: none; border: none; padding: 5px; border-radius: 6px; color: var(--text-muted); transition: 0.15s; font-size: 0.82rem; cursor: pointer; }
-        .btn-action.view:hover { color: var(--blue); background: var(--blue-light); }
-        .btn-action.edit:hover { color: var(--maroon); background: var(--maroon-light); }
-        .btn-action.delete:hover { color: var(--red); background: rgba(220,38,38,0.12); }
-
-        .pagination { padding: 10px 14px; display: flex; justify-content: center; align-items: center; gap: 15px; border-top: 1px solid var(--border-color); background: var(--bg-soft); }
-        .page-btn { padding: 5px 15px; border: 1px solid var(--border-color); background: var(--bg-card); border-radius: 6px; font-size: 0.75rem; font-weight: 700; color: var(--text-main); cursor: pointer; }
-        .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-        .page-info { font-size: 0.75rem; color: var(--text-muted); }
-
-        /* ═════════ REPORTS & TOOLS ═════════ */
-        .report-section { background: var(--bg-card); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); }
-        .report-section h3 { font-size: 0.92rem; font-weight: 800; color: var(--maroon); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
-        .report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
-        .report-mini { background: var(--bg-soft); border-radius: 10px; padding: 12px; border: 1px solid var(--border-color); }
-        .report-mini .rm-label { font-size: 0.7rem; color: var(--text-muted); margin-bottom: 4px; }
-        .report-mini .rm-value { font-size: 1.1rem; font-weight: 800; color: var(--text-main); }
-        .report-mini .rm-value.green { color: var(--green); }
-        .report-mini .rm-value.red { color: var(--red); }
-        .report-mini .rm-value.gold { color: var(--gold); }
-        .chart-wrap-lg { max-width: 300px; margin: 0 auto; height: 250px; position: relative; }
-
-        .tools-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-        @media (min-width: 768px) { .tools-grid { grid-template-columns: 1fr 1fr; } }
-        .tool-card { background: var(--bg-card); border-radius: var(--radius); padding: 16px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); }
-        .tool-card h3 { font-size: 0.92rem; font-weight: 800; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--maroon); display: flex; align-items: center; gap: 8px; }
-        .tool-card input, .tool-card textarea, .tool-card select { width: 100%; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-input); font-family: inherit; margin-bottom: 10px; outline: none; font-size: 0.85rem; color: var(--text-main); }
-        .tool-card label { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; display: block; margin-bottom: 4px; }
-        .tool-card .row { display: flex; gap: 8px; flex-wrap: wrap; }
-        .tool-card .row > * { flex: 1; min-width: 100px; }
-
-        .wa-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-        @media (min-width: 640px) { .wa-grid { grid-template-columns: 1fr 1fr; } }
-        .wa-msg-box { font-size: 0.82rem !important; line-height: 1.7 !important; background: #e7f9ee !important; white-space: pre-wrap !important; border-color: #cceada !important; }
-        html[data-theme="dark"] .wa-msg-box { background: #0f2a1c !important; border-color: #143d28 !important; color: #fff !important; }
-
-        .calc-display { background: var(--bg-input); padding: 14px; border-radius: 8px; text-align: left; font-size: 1.35rem; font-weight: 800; direction: ltr; margin-bottom: 10px; border: 1px solid var(--border-color); min-height: 54px; display: flex; align-items: center; justify-content: flex-end; color: var(--text-main); }
-        .calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-        .calc-keys button { padding: 12px 8px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-input); font-size: 1rem; font-weight: 700; transition: 0.15s; color: var(--text-main); cursor: pointer; }
-        .calc-keys button.op { background: var(--maroon); color: white; border-color: var(--maroon); }
-        .calc-keys button.clear { background: var(--red); color: white; border-color: var(--red); grid-column: span 2; }
-
-        .theme-row { display: flex; gap: 8px; margin-bottom: 12px; }
-        .theme-btn { flex: 1; padding: 12px; border-radius: 10px; border: 2px solid var(--border-color); background: var(--bg-input); color: var(--text-main); font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.15s; cursor: pointer; }
-        .theme-btn.active { border-color: var(--maroon); background: var(--maroon-light); color: var(--maroon); }
-
-        /* ═════════ BOTTOM NAV & MODALS ═════════ */
-        .bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg-card); border-top: 1px solid var(--border-color); justify-content: space-around; padding: 8px 0 10px; z-index: 1000; }
-        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--text-muted); font-size: 0.66rem; font-weight: 600; cursor: pointer; padding: 2px 8px; border-radius: 8px; }
-        .nav-item i { font-size: 1.2rem; }
-        .nav-item.active { color: var(--maroon); }
-        .nav-item.add-btn i { font-size: 1.6rem; color: var(--maroon); }
-        @media (max-width: 768px) {
-            .bottom-nav { display: flex; }
-            .main-content { padding-bottom: 90px; }
-            .top-header { padding: 12px 15px; }
-            .header-actions .user-badge span { display: none; }
-        }
-
-        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 2000; display: none; justify-content: center; align-items: center; padding: 15px; overflow-y: auto; }
-        .modal-overlay.active { display: flex; }
-        .modal-content { background: var(--bg-card); border-radius: var(--radius); width: 100%; max-width: 900px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: var(--shadow-md); animation: modalIn 0.2s; }
-        @keyframes modalIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
-        .modal-header { padding: 14px 18px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: var(--maroon); color: white; border-radius: var(--radius) var(--radius) 0 0; }
-        .modal-header h3 { font-size: 0.95rem; font-weight: 800; }
-        .modal-header .close-btn { background: none; border: none; color: white; font-size: 1.15rem; padding: 4px; cursor: pointer; }
-        .modal-body { padding: 16px; overflow-y: auto; }
-        .modal-footer { padding: 12px 16px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
-
-        .form-tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); margin-bottom: 14px; }
-        .form-tab { padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-muted); font-weight: 700; font-size: 0.78rem; white-space: nowrap; transition: 0.15s; cursor: pointer; }
-        .form-tab.active { background: var(--maroon); color: white; border-color: var(--maroon); }
-        .tab-pane { display: none; }
-        .tab-pane.active { display: block; animation: fadeIn 0.2s; }
-
-        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        @media (min-width: 768px) { .form-grid { grid-template-columns: 1fr 1fr 1fr; } }
-        .form-group { display: flex; flex-direction: column; gap: 4px; }
-        .form-group.full { grid-column: 1 / -1; }
-        .form-group label { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
-        .form-group label .req { color: var(--red); }
-        .form-group input, .form-group select, .form-group textarea { padding: 9px 10px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-input); font-family: inherit; outline: none; font-size: 0.85rem; color: var(--text-main); }
-        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--maroon); }
-        .form-error { color: var(--red); font-size: 0.7rem; min-height: 12px; }
-
-        .btn-primary { background: var(--maroon); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 700; transition: 0.15s; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-        .btn-primary:hover { filter: brightness(1.1); }
-        .btn-primary.gray { background: var(--gray); }
-        .btn-primary.green { background: var(--green); }
-        .btn-primary.red { background: var(--red); }
-
-        .detail-section { margin-bottom: 16px; }
-        .detail-section h4 { font-size: 0.85rem; color: var(--maroon); font-weight: 800; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border-color); }
-        .detail-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 0.82rem; border-bottom: 1px dashed var(--border-color); }
-        .detail-row span:first-child { color: var(--text-muted); font-weight: 600; }
-        .detail-row span:last-child { font-weight: 700; color: var(--text-main); }
-
-        .checkbox-item { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; padding: 5px 6px; border-radius: 6px; cursor: pointer; color: var(--text-main); }
-        .checkbox-item:hover { background: var(--bg-soft); }
-
-        .toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 3000; display: flex; flex-direction: column; gap: 8px; pointer-events: none; width: calc(100% - 32px); max-width: 400px; }
-        .toast { background: var(--bg-card); padding: 12px 16px; border-radius: 10px; box-shadow: var(--shadow-md); border: 1px solid var(--border-color); display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 0.85rem; animation: toastIn 0.3s forwards; color: var(--text-main); }
-        .toast.success { border-right: 4px solid var(--green); }
-        .toast.error { border-right: 4px solid var(--red); }
-        .toast.info { border-right: 4px solid var(--blue); }
-        @keyframes toastIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
-
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
-    </style>
+    
+    <!-- اتصال به فایل استایل -->
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -280,7 +32,6 @@
     <!-- ═══ Login ═══ -->
     <div id="login-screen" class="login-screen" style="display:none;">
         <div class="login-card">
-            <!-- لینک عکس لوگو در صفحه ورود -->
             <div class="login-logo">
                 <img src="icon-512.png" alt="GEO Logo">
             </div>
@@ -312,7 +63,6 @@
         <div class="toast-container" id="toast-container"></div>
 
         <header class="top-header">
-            <!-- لینک عکس لوگو در هدر بالای برنامه -->
             <div class="header-title">
                 <img src="icon-192.png" alt="GEO" class="header-logo">
                 <div>
@@ -339,12 +89,10 @@
                 <div class="stat-card" onclick="filterFromStat('canceled')"><div class="stat-icon gray"><i class="fas fa-ban"></i></div><div class="stat-body"><h4 id="stat-canceled">0</h4><span>کنسل شده</span></div></div>
             </div>
 
-            <!-- Secret Trigger Title -->
             <div class="section-title" id="secret-trigger" style="cursor:pointer; user-select:none;" title="برای دسترسی ادمین ۷ بار کلیک کنید">
                 <i class="fas fa-th-large"></i> دسترسی سریع
             </div>
             
-            <!-- Quick Access Buttons -->
             <div class="qa-grid">
                 <div class="qa-card" onclick="switchTab('customers')"><div class="qa-ic blue"><i class="fas fa-users"></i></div><span>مشتریان</span></div>
                 <div class="qa-card" onclick="openEditModal()"><div class="qa-ic maroon"><i class="fas fa-user-plus"></i></div><span>ثبت مشتری</span></div>
@@ -360,7 +108,7 @@
 
             <div class="mini-charts">
                 <div class="mini-chart-card"><h4><i class="fas fa-pie-chart"></i> آمار کلی</h4><div class="chart-wrap"><canvas id="home-status-chart"></canvas></div></div>
-                <div class="mini-chart-card"><h4><i class="fas fa-chart-simple"></i> خلاصه مالی</h4><div class="chart-wrap"><canvas id="home-finance-chart"></canvas></div></div>
+                <div class="mini-chart-card"><h4><i class="fas fa-chart-simple"></i> خلاصه مالی (دالر)</h4><div class="chart-wrap"><canvas id="home-finance-chart"></canvas></div></div>
             </div>
         </main>
 
@@ -393,10 +141,10 @@
                                 <th>تولد</th><th>سن</th><th>ولایت</th><th>تأهل</th><th>وظیفه</th>
                                 <th>پاسپورت</th><th>صدور</th><th>انقضا</th><th>تذکره</th><th>کد ادب</th>
                                 <th>تماس ۱</th><th>تماس ۲</th><th>ایمیل</th><th>آدرس</th>
-                                <th>دانشگاه</th><th>رشته</th><th>مقطع</th><th>سمستر</th><th>زبان</th>
+                                <th>کشور</th><th>دانشگاه</th><th>رشته</th><th>مقطع</th><th>سمستر</th><th>زبان</th>
                                 <th>قرارداد</th><th>نمبر بل</th>
                                 <th>شروع</th><th>مدت/پایان</th>
-                                <th>کل ($)</th><th>پرداختی ($)</th><th>باقی</th>
+                                <th>کل مبلغ</th><th>پرداختی</th><th>باقی</th>
                                 <th>کارمند</th><th>وضعیت</th><th>آخرین تغییر</th><th>توضیحات</th>
                                 <th>پوشه اسناد</th><th>فیلد ۱</th><th>فیلد ۲</th><th>فیلد ۳</th><th>عملیات</th>
                             </tr>
@@ -411,12 +159,9 @@
         <!-- View: Reports -->
         <main id="view-reports" class="main-content">
             <div class="report-section">
-                <h3><i class="fas fa-chart-pie"></i> گزارش کلی مالی</h3>
-                <div class="report-grid">
-                    <div class="report-mini"><div class="rm-label">کل مشتریان</div><div class="rm-value" id="rep-total">0</div></div>
-                    <div class="report-mini"><div class="rm-label">کل قراردادها</div><div class="rm-value gold" id="rep-total-money">$0</div></div>
-                    <div class="report-mini"><div class="rm-label">پرداخت شده</div><div class="rm-value green" id="rep-paid-money">$0</div></div>
-                    <div class="report-mini"><div class="rm-label">باقی‌مانده</div><div class="rm-value red" id="rep-remain-money">$0</div></div>
+                <h3><i class="fas fa-chart-pie"></i> گزارش کلی مالی (به تفکیک ارز)</h3>
+                <div class="report-grid" id="financial-breakdown">
+                    <!-- Dynamic -->
                 </div>
             </div>
             <div class="report-section" style="border-right: 4px solid var(--red);">
@@ -470,7 +215,7 @@
                 </div>
 
                 <div class="tool-card" id="whatsapp-section" style="grid-column: 1 / -1;">
-                    <h3><i class="fab fa-whatsapp" style="color:#25D366;"></i> پیام‌ساز هوشمند واتساپ</h3>
+                    <h3><i class="fab fa-whatsapp" style="color:#25D366;"></i> پیام‌ساز هوشمند واتساپ (۵۲ پیام)</h3>
                     <div class="wa-grid">
                         <div class="form-group">
                             <label>۱. انتخاب مشتری (یا شماره غیر مشتری)</label>
@@ -483,22 +228,28 @@
                             <input type="text" id="wa-phone" placeholder="07xxxxxxxx" dir="ltr">
                         </div>
                         <div class="form-group" style="grid-column: 1 / -1;">
-                            <label>۳. انتخاب قالب پیام</label>
-                            <select id="wa-template" onchange="generateWaMessage()">
+                            <label>۳. انتخاب دسته‌بندی پیام</label>
+                            <select id="wa-category" onchange="populateWaMessages()">
                                 <option value="">-- انتخاب کنید --</option>
-                                <option value="issued">✅ صدور ویزا (تبریک و درخواست تسویه)</option>
-                                <option value="processing">⏳ در حال بررسی (اطلاع‌رسانی محترمانه)</option>
-                                <option value="rejected">❌ رد شدن ویزا (همدلی و پیشنهاد جایگزین)</option>
-                                <option value="missing_docs">📄 نقص مدارک (درخواست اسناد)</option>
-                                <option value="delay">⏰ تاخیر در وقت سفارت (عذرخواهی)</option>
-                                <option value="cancelled">🚫 لغو پرونده (تاییدیه)</option>
-                                <option value="address_request">📍 درخواست آدرس دفتر</option>
-                                <option value="greeting">👋 خوش‌آمدگویی و راهنمایی اولیه</option>
+                                <option value="cat1">دسته اول: خوش‌آمدگویی و ارتباط اولیه</option>
+                                <option value="cat2">دسته دوم: ثبت‌نام و تشکیل پرونده</option>
+                                <option value="cat3">دسته سوم: مدارک و اسناد</option>
+                                <option value="cat4">دسته چهارم: دانشگاه و پذیرش تحصیلی</option>
+                                <option value="cat5">دسته پنجم: ویزا و سفارت</option>
+                                <option value="cat6">دسته ششم: امور مالی و قرارداد</option>
+                                <option value="cat7">دسته هفتم: پیگیری و پشتیبانی مشتریان</option>
+                                <option value="cat8">دسته هشتم: پایان خدمات و ارتباط پس از ارائه خدمات</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="grid-column: 1 / -1;">
+                            <label>۴. انتخاب پیام</label>
+                            <select id="wa-template" onchange="generateWaMessage()">
+                                <option value="">-- ابتدا دسته را انتخاب کنید --</option>
                             </select>
                         </div>
                     </div>
                     <label style="margin-top:10px;">پیش‌نمایش پیام:</label>
-                    <textarea id="wa-preview" class="wa-msg-box" readonly rows="8" dir="rtl"></textarea>
+                    <textarea id="wa-preview" class="wa-msg-box" readonly rows="10" dir="rtl"></textarea>
                     <div class="row" style="margin-top:10px;">
                         <button class="btn-primary green" onclick="copyWaMessage()"><i class="fas fa-copy"></i> کپی متن</button>
                         <button class="btn-primary" onclick="sendWaMessage()" style="background:#25D366;"><i class="fab fa-whatsapp"></i> ارسال در واتساپ</button>
@@ -573,20 +324,9 @@
                 
                 <div class="tab-pane" id="tab-edu">
                     <div class="form-grid">
-                        <div class="form-group">
-                            <label>دانشگاه</label>
-                            <input type="text" id="e-university" list="uni-list">
-                            <datalist id="uni-list">
-                                <option value="Kabul University"><option value="Moscow State University"><option value="Istanbul University"><option value="Ankara University"><option value="Kiev University"><option value="Delhi University">
-                            </datalist>
-                        </div>
-                        <div class="form-group">
-                            <label>رشته تحصیلی</label>
-                            <input type="text" id="e-major" list="major-list">
-                            <datalist id="major-list">
-                                <option value="پزشکی"><option value="مهندسی IT"><option value="حقوق"><option value="اقتصاد"><option value="ادبیات">
-                            </datalist>
-                        </div>
+                        <div class="form-group"><label>کشور مقصد</label><input type="text" id="e-country" list="country-list"><datalist id="country-list"><option value="ترکیه"><option value="روسیه"><option value="هند"><option value="پاکستان"><option value="ایران"><option value="آلمان"><option value="کانادا"></datalist></div>
+                        <div class="form-group"><label>دانشگاه</label><input type="text" id="e-university"></div>
+                        <div class="form-group"><label>رشته تحصیلی</label><input type="text" id="e-major"></div>
                         <div class="form-group"><label>مقطع</label><select id="e-degree"><option value="">—</option><option>بکلوریا</option><option>لیسانس</option><option>ماستری</option><option>دکترا</option></select></div>
                         <div class="form-group"><label>سمستر / سال</label><input type="text" id="e-semester"></div>
                         <div class="form-group"><label>مدرک زبان</label><input type="text" id="e-languageCert" placeholder="IELTS 6.5 …"></div>
@@ -599,8 +339,9 @@
                         <div class="form-group"><label>نمبر بل</label><input type="text" id="e-billNo" dir="ltr"></div>
                         <div class="form-group"><label>تاریخ شروع</label><input type="date" id="e-startDate" dir="ltr"></div>
                         <div class="form-group"><label>مدت (روز)</label><input type="number" id="e-duration" min="1" value="60"><div class="form-error" id="err-duration"></div></div>
-                        <div class="form-group"><label>مبلغ کل ($) <span class="req">*</span></label><input type="number" id="e-total" min="0" step="0.01"><div class="form-error" id="err-total"></div></div>
-                        <div class="form-group"><label>پرداختی ($) <span class="req">*</span></label><input type="number" id="e-paid" min="0" step="0.01"><div class="form-error" id="err-paid"></div></div>
+                        <div class="form-group"><label>واحد پول</label><select id="e-currency"><option value="$">دالر ($)</option><option value="AFN">افغانی (AFN)</option><option value="€">یورو (€)</option></select></div>
+                        <div class="form-group"><label>مبلغ کل <span class="req">*</span></label><input type="number" id="e-total" min="0" step="0.01"><div class="form-error" id="err-total"></div></div>
+                        <div class="form-group"><label>پرداختی <span class="req">*</span></label><input type="number" id="e-paid" min="0" step="0.01"><div class="form-error" id="err-paid"></div></div>
                         <div class="form-group"><label>کارمند مسئول</label><input type="text" id="e-assignedEmployee"></div>
                     </div>
                 </div>
@@ -704,8 +445,6 @@
         </div>
     </div>
 
-    <!-- اتصال به فایل جاوا اسکریپت -->
     <script type="module" src="app.js"></script>
-
 </body>
 </html>
