@@ -37,7 +37,7 @@ let chart1, chart2, chart3;
 /* ═════════ UTILS ═════════ */
 const $ = id => document.getElementById(id);
 function esc(s) { if (s == null) return ''; return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
-function formatUSD(n) { n = parseFloat(n) || 0; return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+function formatMoney(n, c = '$') { n = parseFloat(n) || 0; return c + n.toLocaleString('en-US', { maximumFractionDigits: 2 }); }
 function formatNum(n) { return (parseFloat(n) || 0).toLocaleString('fa-IR'); }
 function getPersianDate(input) {
     if (!input) return '—';
@@ -79,7 +79,7 @@ function confirmAction(title, msg, cb) {
     openModal('confirm-modal'); 
 }
 
-/* ═════════ MISSING UTILS FIXED ═════════ */
+/* ═════════ UTILS (TOOLS) ═════════ */
 function updateAgeDisplay() {
     const dob = $('e-dateOfBirth').value;
     const age = calcAge(dob);
@@ -333,6 +333,7 @@ function renderTable() {
         tbody.innerHTML = '<tr><td colspan="40" class="empty-state">مشتری‌ای یافت نشد.</td></tr>';
     } else {
         tbody.innerHTML = pageData.map(c => {
+            const currency = c.currency || '$';
             const remain = (parseFloat(c.total) || 0) - (parseFloat(c.paid) || 0);
             const sid = `'${c.id}'`;
             return `<tr>
@@ -340,9 +341,10 @@ function renderTable() {
                 <td>${c.dateOfBirth ? getPersianDate(c.dateOfBirth) : '—'}</td><td>${calcAge(c.dateOfBirth) || '—'}</td><td>${esc(c.province)}</td><td>${esc(c.maritalStatus)}</td><td>${esc(c.militaryStatus)}</td>
                 <td dir="ltr">${esc(c.passport)}</td><td>${c.passportIssueDate ? getPersianDate(c.passportIssueDate) : '—'}</td><td>${c.passportExpiryDate ? getPersianDate(c.passportExpiryDate) : '—'}</td>
                 <td dir="ltr">${esc(c.tazkira)}</td><td dir="ltr">${esc(c.codeAdab)}</td><td dir="ltr">${esc(c.phone)}</td><td dir="ltr">${esc(c.phone2)}</td>
-                <td dir="ltr">${esc(c.email)}</td><td>${esc(c.address)}</td><td>${esc(c.university)}</td><td>${esc(c.major)}</td><td>${esc(c.degree)}</td><td>${esc(c.semester)}</td><td>${esc(c.languageCert)}</td>
+                <td dir="ltr">${esc(c.email)}</td><td>${esc(c.address)}</td>
+                <td>${esc(c.country)}</td><td>${esc(c.university)}</td><td>${esc(c.major)}</td><td>${esc(c.degree)}</td><td>${esc(c.semester)}</td><td>${esc(c.languageCert)}</td>
                 <td>${esc(c.contractNo)}</td><td>${esc(c.billNo)}</td><td>${c.startDate ? getPersianDate(c.startDate) : '—'}</td><td>${c.duration || '—'} روز</td>
-                <td>${formatUSD(c.total)}</td><td class="money-pos">${formatUSD(c.paid)}</td><td class="${remain > 0 ? 'money-neg' : 'money-pos'}">${formatUSD(remain)}</td>
+                <td>${formatMoney(c.total, currency)}</td><td class="money-pos">${formatMoney(c.paid, currency)}</td><td class="${remain > 0 ? 'money-neg' : 'money-pos'}">${formatMoney(remain, currency)}</td>
                 <td>${esc(c.assignedEmployee)}</td><td><span class="badge b-${c.status === 'processing' ? 'process' : c.status === 'issued' ? 'issued' : c.status === 'rejected' ? 'rejected' : 'canceled'}">${STATUS_LABELS[c.status] || c.status}</span></td>
                 <td>${c.lastStatusUpdate ? getPersianDate(c.lastStatusUpdate) : '—'}</td><td>${esc(c.notes)}</td>
                 <td>${esc(c.folderName)}</td><td>${esc(c.customField1)}</td><td>${esc(c.customField2)}</td><td>${esc(c.customField3)}</td>
@@ -360,7 +362,7 @@ function renderTable() {
         <button class="page-btn" ${filters.page === totalPages ? 'disabled' : ''} onclick="goPage(${filters.page + 1})">بعدی</button>`;
 }
 
-const EDIT_FIELDS = ['name','lastName','latinName','father','mother','dateOfBirth','province','maritalStatus','militaryStatus','passport','passportIssueDate','passportExpiryDate','tazkira','codeAdab','phone','phone2','email','address','university','major','degree','semester','languageCert','contractNo','billNo','startDate','duration','total','paid','assignedEmployee','status','lastStatusUpdate','notes','folderName','customField1','customField2','customField3'];
+const EDIT_FIELDS = ['name','lastName','latinName','father','mother','dateOfBirth','province','maritalStatus','militaryStatus','passport','passportIssueDate','passportExpiryDate','tazkira','codeAdab','phone','phone2','email','address','country','university','major','degree','semester','languageCert','contractNo','billNo','startDate','duration','currency','total','paid','assignedEmployee','status','lastStatusUpdate','notes','folderName','customField1','customField2','customField3'];
 
 function openEditModal(id = null) {
     editingId = id;
@@ -369,11 +371,11 @@ function openEditModal(id = null) {
         const c = customers.find(x => x.id === id);
         $('edit-modal-title').innerText = 'ویرایش اطلاعات مشتری';
         $('edit-id').value = c.id;
-        EDIT_FIELDS.forEach(k => { const el = $('e-' + k); if (el) el.value = c[k] || ''; });
+        EDIT_FIELDS.forEach(k => { const el = $('e-' + k); if (el) el.value = c[k] || (k === 'currency' ? '$' : ''); });
     } else {
         $('edit-modal-title').innerText = 'ثبت مشتری جدید';
         $('edit-id').value = '';
-        EDIT_FIELDS.forEach(k => { const el = $('e-' + k); if (el) el.value = ''; });
+        EDIT_FIELDS.forEach(k => { const el = $('e-' + k); if (el) el.value = (k === 'currency' ? '$' : ''); });
         $('e-duration').value = 60;
         $('e-startDate').value = new Date().toISOString().slice(0, 10);
         $('e-lastStatusUpdate').value = new Date().toISOString().slice(0, 10);
@@ -448,6 +450,7 @@ function renderHomeCharts() {
         options: { cutout: '60%', plugins: { legend: { position: 'bottom' } } } 
     });
     
+    // Chart only sums USD ($) for simple visual, detailed breakdown in Reports
     const tm = customers.reduce((a,b)=>a+(parseFloat(b.total)||0),0), pm = customers.reduce((a,b)=>a+(parseFloat(b.paid)||0),0);
     chart2 = new Chart(f, { 
         type: 'bar', 
@@ -457,13 +460,35 @@ function renderHomeCharts() {
 }
 
 function renderReports() {
-    const totalM = customers.reduce((s, c) => s + (parseFloat(c.total) || 0), 0);
-    const paidM = customers.reduce((s, c) => s + (parseFloat(c.paid) || 0), 0);
+    const currencies = ['$', 'AFN', '€'];
+    let reportHTML = '';
+    currencies.forEach(curr => {
+        const cList = customers.filter(c => (c.currency || '$') === curr);
+        if(cList.length === 0) return;
+        
+        const totalM = cList.reduce((s, c) => s + (parseFloat(c.total) || 0), 0);
+        const paidM = cList.reduce((s, c) => s + (parseFloat(c.paid) || 0), 0);
+        const remainM = totalM - paidM;
+        
+        reportHTML += `
+            <div class="report-mini" style="border-right:3px solid var(--maroon);">
+                <div class="rm-label">کل قراردادها (${curr})</div>
+                <div class="rm-value gold">${formatMoney(totalM, curr)}</div>
+            </div>
+            <div class="report-mini" style="border-right:3px solid var(--green);">
+                <div class="rm-label">پرداخت شده (${curr})</div>
+                <div class="rm-value green">${formatMoney(paidM, curr)}</div>
+            </div>
+            <div class="report-mini" style="border-right:3px solid var(--red);">
+                <div class="rm-label">باقی‌مانده (${curr})</div>
+                <div class="rm-value red">${formatMoney(remainM, curr)}</div>
+            </div>
+        `;
+    });
     
-    $('rep-total').innerText = formatNum(customers.length);
-    $('rep-total-money').innerText = formatUSD(totalM);
-    $('rep-paid-money').innerText = formatUSD(paidM);
-    $('rep-remain-money').innerText = formatUSD(totalM - paidM);
+    // Add total count of customers
+    reportHTML = `<div class="report-mini"><div class="rm-label">کل مشتریان</div><div class="rm-value">${formatNum(customers.length)}</div></div>` + reportHTML;
+    $('financial-breakdown').innerHTML = reportHTML;
 
     const today = new Date();
     const warnings = customers.map(c => {
@@ -509,13 +534,14 @@ function openView(id) {
     const c = customers.find(x => x.id === id);
     viewingId = id;
     $('view-title').innerText = `${c.name} ${c.lastName}`;
+    const currency = c.currency || '$';
     const remain = (parseFloat(c.total) || 0) - (parseFloat(c.paid) || 0);
     
     const sections = [
         { title: 'شخصی', rows: [['نام', c.name], ['تخلص', c.lastName], ['نام لاتین', c.latinName], ['پدر', c.father], ['مادر', c.mother], ['ولایت', c.province]] },
         { title: 'مدارک', rows: [['پاسپورت', c.passport], ['تذکره', c.tazkira], ['کد ادب', c.codeAdab], ['تماس', c.phone], ['تماس ۲', c.phone2], ['ایمیل', c.email], ['آدرس', c.address]] },
-        { title: 'تحصیلی', rows: [['دانشگاه', c.university], ['رشته', c.major], ['مقطع', c.degree], ['مدرک زبان', c.languageCert]] },
-        { title: 'مالی', rows: [['قرارداد', c.contractNo], ['شروع', getPersianDate(c.startDate)], ['مدت', c.duration + ' روز'], ['کل', formatUSD(c.total)], ['پرداختی', formatUSD(c.paid)], ['باقی', formatUSD(remain)]] },
+        { title: 'تحصیلی', rows: [['کشور', c.country], ['دانشگاه', c.university], ['رشته', c.major], ['مقطع', c.degree], ['مدرک زبان', c.languageCert]] },
+        { title: 'مالی', rows: [['قرارداد', c.contractNo], ['شروع', getPersianDate(c.startDate)], ['مدت', c.duration + ' روز'], ['کل', formatMoney(c.total, currency)], ['پرداختی', formatMoney(c.paid, currency)], ['باقی', formatMoney(remain, currency)]] },
         { title: 'اختصاصی', rows: [['پوشه', c.folderName], ['فیلد ۱', c.customField1], ['فیلد ۲', c.customField2], ['فیلد ۳', c.customField3]] }
     ];
 
@@ -541,7 +567,8 @@ const EXPORT_COLS = [
     { key: 'name', label: 'نام' }, { key: 'lastName', label: 'تخلص' }, { key: 'father', label: 'نام پدر' }, { key: 'mother', label: 'نام مادر' },
     { key: 'latinName', label: 'نام لاتین' }, { key: 'passport', label: 'پاسپورت' }, { key: 'tazkira', label: 'تذکره' },
     { key: 'phone', label: 'تماس ۱' }, { key: 'phone2', label: 'تماس ۲' }, { key: 'email', label: 'ایمیل' },
-    { key: 'university', label: 'دانشگاه' }, { key: 'major', label: 'رشته' }, { key: 'total', label: 'مبلغ کل' },
+    { key: 'country', label: 'کشور مقصد' }, { key: 'university', label: 'دانشگاه' }, { key: 'major', label: 'رشته' }, 
+    { key: 'currency', label: 'ارز' }, { key: 'total', label: 'مبلغ کل' },
     { key: 'paid', label: 'پرداختی' }, { key: 'status', label: 'وضعیت' }, { key: 'folderName', label: 'پوشه' },
     { key: 'customField1', label: 'فیلد ۱' }, { key: 'customField2', label: 'فیلد ۲' }, { key: 'customField3', label: 'فیلد ۳' }
 ];
@@ -627,7 +654,8 @@ function importExcel(evt) {
                 if (r['نام'] && r['تخلص']) {
                     batch.set(doc(CUSTOMERS_COL), {
                         name: r['نام'], lastName: r['تخلص'], passport: r['پاسپورت'] || '', phone: r['تماس'] || '',
-                        university: r['دانشگاه'] || '', total: parseFloat(r['مبلغ کل']) || 0, paid: parseFloat(r['پرداختی']) || 0,
+                        country: r['کشور مقصد'] || '', university: r['دانشگاه'] || '', currency: r['ارز'] || '$',
+                        total: parseFloat(r['مبلغ کل']) || 0, paid: parseFloat(r['پرداختی']) || 0,
                         status: 'processing', createdAt: serverTimestamp()
                     });
                     added++;
@@ -650,99 +678,67 @@ function confirmClearAll() {
     });
 }
 
-/* ═════════ WHATSAPP GENERATOR ═════════ */
+/* ═════════ WHATSAPP 52 MESSAGES GENERATOR ═════════ */
 const WA_FOOTER = `\n\n──────────────────\n🏢 شرکت مشاوره تحصیلی غرجستان (GEO)\n📍 آدرس: کابل، دشت برچی، قلعه نو، روبروی تالار عروسی بهار سراب، مارکیت نبوت، منزل ۳، دفتر نمبر ۵\n📞 تماس: ۰۷۰۷۸۴۶۲۹۱ | ۰۷۸۴۰۳۰۲۴۰`;
-const WA_TEMPLATES = {
-    issued: c => `سلام ${c.name} جان، ویزای شما برای دانشگاه ${c.university || 'موردنظر'} صادر گردید. 🎉\nشماره قرارداد: ${c.contractNo || '—'}\nلطفاً جهت تسویه و تحویل ویزا به دفتر مراجعه فرمایید.` + WA_FOOTER,
-    processing: c => `سلام ${c.name} جان، پرونده شما (قرارداد ${c.contractNo || '—'}) در حال بررسی است. ⏳\nبه محض دریافت نتیجه اطلاع خواهیم داد.` + WA_FOOTER,
-    rejected: c => `سلام ${c.name} جان، با تاسف پرونده شما (قرارداد ${c.contractNo || '—'}) نتیجه مطلوب دریافت نکرد. 😔\nلطفاً برای مشاوره جایگزین با ما در تماس باشید.` + WA_FOOTER,
-    missing_docs: c => `سلام ${c.name} جان، جهت پیشبرد پرونده (${c.contractNo || '—'}) نیازمند تکمیل مدارک هستیم. 📄\nلطفاً به دفتر مراجعه فرمایید.` + WA_FOOTER,
-    delay: c => `سلام ${c.name} جان، بابت تاخیر در روند اداری پرونده (${c.contractNo || '—'}) عذرخواهی می‌کنیم. 🙏\nپرونده شما در اولویت است.` + WA_FOOTER,
-    cancelled: c => `سلام ${c.name} جان، لغو پرونده (${c.contractNo || '—'}) تایید گردید.` + WA_FOOTER,
-    address_request: () => `سلام و وقت بخیر. 🌸\nآدرس دقیق دفتر ما:\n📍 کابل، دشت برچی، قلعه نو، روبروی تالار بهار سراب، مارکیت نبوت، منزل ۳.\nمنتظر حضور شما هستیم.` + WA_FOOTER,
-    greeting: () => `سلام و وقت بخیر. 🌸\nبه مجموعه GEO خوش آمدید. جهت مشاوره تحصیلی، سوال خود را بفرمایید.` + WA_FOOTER
+
+const WA_CATEGORIES = {
+    cat1: "دسته اول: خوش‌آمدگویی و ارتباط اولیه",
+    cat2: "دسته دوم: ثبت‌نام و تشکیل پرونده",
+    cat3: "دسته سوم: مدارک و اسناد",
+    cat4: "دسته چهارم: دانشگاه و پذیرش تحصیلی",
+    cat5: "دسته پنجم: ویزا و سفارت",
+    cat6: "دسته ششم: امور مالی و قرارداد",
+    cat7: "دسته هفتم: پیگیری و پشتیبانی مشتریان",
+    cat8: "دسته هشتم: پایان خدمات و ارتباط پس از ارائه خدمات"
 };
 
-function populateWaDropdown() {
-    const sel = $('wa-customer');
-    sel.innerHTML = '<option value="custom">-- شماره غیر مشتری --</option>' + customers.map(c => `<option value="${c.id}">${c.name} ${c.lastName}</option>`).join('');
-}
-function onWaCustomerChange() {
-    const id = $('wa-customer').value;
-    if (id !== 'custom') {
-        const c = customers.find(x => x.id === id);
-        if (c) $('wa-phone').value = c.phone || '';
-    } else $('wa-phone').value = '';
-    generateWaMessage();
-}
-function generateWaMessage() {
-    const id = $('wa-customer').value;
-    const tpl = $('wa-template').value;
-    if (!tpl) { $('wa-preview').value = ''; return; }
-    let c = { name: 'همراه گرامی', university: '', contractNo: '' };
-    if (id !== 'custom') c = customers.find(x => x.id === id) || c;
-    $('wa-preview').value = WA_TEMPLATES[tpl](c);
-}
-function copyWaMessage() { const t = $('wa-preview'); if(t.value) { t.select(); document.execCommand('copy'); showToast('کپی شد'); } }
-function sendWaMessage() {
-    let phone = $('wa-phone').value.replace(/\D/g, '');
-    if (phone.startsWith('0')) phone = '93' + phone.slice(1);
-    if (phone && $('wa-preview').value) window.open(`https://wa.me/${phone}?text=${encodeURIComponent($('wa-preview').value)}`, '_blank');
-}
-
-/* ═════════ INIT & UTILS ═════════ */
-function switchTab(tab) {
-    currentTab = tab;
-    document.querySelectorAll('.main-content').forEach(el => el.classList.remove('active'));
-    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-    $('view-' + tab)?.classList.add('active');
-    $('nav-' + tab)?.classList.add('active');
-    if (tab === 'customers') renderTable();
-    if (tab === 'home') renderHomeCharts();
-    if (tab === 'reports') renderReports();
-}
-function filterFromStat(s) { $('status-filter').value = s; switchTab('customers'); onSearch(); }
-function onSearch() { filters.search = $('search-input').value.trim().toLowerCase(); filters.status = $('status-filter').value; filters.page = 1; renderTable(); }
-function onPerPageChange() { 
-    const v = $('perpage-filter').value;
-    filters.perPage = v === 'all' ? 'all' : parseInt(v);
-    filters.page = 1;
-    renderTable();
-}
-function goPage(p) { filters.page = p; renderTable(); }
-function toggleTheme() { const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); $('theme-icon').className = 'fas fa-' + (t === 'dark' ? 'sun' : 'moon'); localStorage.setItem(STORAGE.theme, t); }
-function setTheme(t) { document.documentElement.setAttribute('data-theme', t); $('theme-icon').className = 'fas fa-' + (t === 'dark' ? 'sun' : 'moon'); localStorage.setItem(STORAGE.theme, t); $('theme-btn-light').classList.toggle('active', t==='light'); $('theme-btn-dark').classList.toggle('active', t==='dark'); }
-
-let calcStr = '';
-function calcKey(v) {
-    const screen = $('calc-screen');
-    if (v === 'C') { calcStr = ''; screen.innerText = '0'; return; }
-    if (v === '=') { try { calcStr = eval(calcStr).toString(); screen.innerText = calcStr; } catch { screen.innerText = 'خطا'; } return; }
-    if (v === '←') { calcStr = calcStr.slice(0, -1); screen.innerText = calcStr || '0'; return; }
-    calcStr += v; screen.innerText = calcStr;
-}
-
-function initApp() {
-    const t = localStorage.getItem(STORAGE.theme) || 'light';
-    setTheme(t);
-    renderAll();
-}
-
-// Expose to window
-Object.assign(window, { switchTab, filterFromStat, onSearch, onPerPageChange, goPage, openEditModal, saveCustomer, deleteCustomer, openView, editFromView, exportPDF, exportWord, openExportModal, toggleExportAll, exportExcel, backupJSON, triggerRestore, restoreJSON, triggerImportExcel, importExcel, confirmClearAll, onWaCustomerChange, generateWaMessage, copyWaMessage, sendWaMessage, logout, toggleTheme, setTheme, togglePassword, closeModal, openModal, confirmAction, calcKey, openAddUserForm, editUser, saveUser, deleteUser, resetUserPassword, updateAgeDisplay, onRateChange, convertFromAFN, convertFromUSD });
-
-// Event Listeners
-document.getElementById('theme-toggle-btn').addEventListener('click', toggleTheme);
-document.getElementById('theme-btn-light').addEventListener('click', () => setTheme('light'));
-document.getElementById('theme-btn-dark').addEventListener('click', () => setTheme('dark'));
-document.getElementById('logout-btn').addEventListener('click', logout);
-document.getElementById('toggle-pw-btn').addEventListener('click', togglePassword);
-
-document.querySelectorAll('.form-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-        document.querySelectorAll('.form-tab').forEach(t => t.classList.remove('active'));
-        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-        tab.classList.add('active');
-        $('tab-' + tab.dataset.tab).classList.add('active');
-    });
-});
+const WA_MESSAGES = {
+    cat1: [
+        { id: 'm1', title: '۱. خوش‌آمدگویی به مشتری جدید', text: `با سلام و احترام خدمت جناب/سرکار خانم {name} گرامی\nبه دفتر خدمات تحصیلی غرجستان (GEO) خوش آمدید.\nاز اینکه مجموعه ما را برای دریافت خدمات انتخاب کرده‌اید، صمیمانه سپاسگزاریم.\nهدف ما ارائه خدمات با دقت، شفافیت و مسئولیت‌پذیری است. همکاران ما آماده‌اند تا در مراحل مختلف پرونده، اطلاعات و راهنمایی‌های لازم را در اختیار شما قرار دهند.\nبا آرزوی موفقیت و آینده‌ای روشن برای شما.\nبا احترام مدیریت دفتر خدمات تحصیلی غرجستان (GEO)` },
+        { id: 'm2', title: '۲. تشکر بابت اعتماد مشتری', text: `با سلام و احترام خدمت {name} گرامی\nاز اعتماد شما به دفتر خدمات تحصیلی غرجستان (GEO) سپاسگزاریم.\nاعتماد شما برای مجموعه ما ارزشمند است و تلاش می‌کنیم خدمات توافق‌شده را با دقت و مسئولیت‌پذیری پیگیری کنیم.\nدر صورت داشتن هرگونه پرسش یا نیاز به راهنمایی، می‌توانید با دفتر در ارتباط باشید.\nبا احترام دفتر GEO` },
+        { id: 'm3', title: '۳. پاسخ به درخواست اطلاعات', text: `با سلام و احترام\nمشتری گرامی، {name}\nاز تماس و علاقه‌مندی شما به خدمات دفتر غرجستان سپاسگزاریم.\nبرای ارائه اطلاعات دقیق‌تر درباره شرایط، مراحل و مدارک موردنیاز، لطفاً نوع درخواست و کشور مقصد موردنظر خود را مشخص فرمایید.\nپس از بررسی اطلاعات شما، راهنمایی لازم ارائه خواهد شد.\nبا احترام واحد پاسخگویی دفتر GEO` },
+        { id: 'm4', title: '۴. ارسال آدرس دفتر', text: `با سلام و احترام خدمت {name} گرامی\nجهت مراجعه حضوری و دریافت راهنمایی، مشخصات دفتر ما به شرح زیر است:\nنام دفتر: Gharjistan Educational Opportunities (GEO)\nآدرس: کابل، دشت برچی، قلعه نو مارکیت، نبوت، منزل سوم، دفترهای ۴ و ۵\nشماره تماس و واتساپ: 0784030240\nخوشحال می‌شویم میزبان شما باشیم.\nبا احترام دفتر GEO` },
+        { id: 'm5', title: '۵. اعلام ساعات کاری', text: `با سلام و احترام\nمشتری گرامی، ساعات کاری دفتر خدمات تحصیلی غرجستان به شرح زیر است:\nروزهای کاری: شنبه تا پنجشنبه\nساعات فعالیت: ۸:۰۰ صبح تا ۴:۰۰ عصر\nآدرس: کابل، دشت برچی، قلعه نو مارکیت، نبوت، منزل سوم، دفترهای ۴ و ۵\nلطفاً برای مراجعه حضوری، زمان مراجعه خود را با دفتر هماهنگ فرمایید.\nبا احترام دفتر GEO` },
+        { id: 'm6', title: '۶. راهنمایی اولیه و مشاوره', text: `با سلام و احترام خدمت {name} گرامی\nبرای بررسی شرایط و ارائه راهنمایی مناسب، لطفاً اطلاعات اولیه مربوط به درخواست خود را ارسال فرمایید:\nکشور مقصد: {country}\nمقطع تحصیلی: {degree}\nرشته موردنظر: {major}\nپس از بررسی اطلاعات، شرایط و مراحل احتمالی به شما توضیح داده خواهد شد.\nتوجه داشته باشید که پذیرش دانشگاه و صدور ویزا تابع شرایط و تصمیم مراجع مربوطه است.\nبا احترام واحد مشاوره GEO` }
+    ],
+    cat2: [
+        { id: 'm7', title: '۷. تأیید ثبت اولیه مشتری', text: `با سلام و احترام خدمت {name} گرامی\nبه اطلاع شما می‌رسانیم که اطلاعات اولیه شما در سیستم دفتر خدمات تحصیلی غرجستان ثبت گردیده است.\nنام مشتری: {name}\nشماره پرونده: {contractNo}\nکشور مقصد: {country}\nتاریخ ثبت: {date}\nاطلاعات شما برای بررسی و پیگیری مراحل بعدی ثبت شده است.\nاز اعتماد شما سپاسگزاریم.\nبا احترام دفتر GEO` },
+        { id: 'm8', title: '۸. تأیید تشکیل پرونده', text: `با سلام و احترام\nجناب/سرکار خانم {name} گرامی\nپرونده شما در دفتر خدمات تحصیلی غرجستان تشکیل گردیده است.\nشماره اختصاصی پرونده: {contractNo}\nتاریخ تشکیل: {date}\nمسئول پیگیری: {employee}\nلطفاً هنگام تماس با دفتر، شماره پرونده خود را جهت دسترسی سریع‌تر به اطلاعات اعلام فرمایید.\nبا احترام دفتر GEO` },
+        { id: 'm9', title: '۹. اعلام شماره پرونده', text: `با سلام و احترام خدمت {name} گرامی\nشماره اختصاصی پرونده شما در سیستم دفتر غرجستان به شرح زیر است:\nشماره پرونده: {contractNo}\nخواهشمندیم این شماره را نزد خود نگهداری فرمایید و در مکاتبات و تماس‌های بعدی با دفتر از آن استفاده کنید.\nبا احترام واحد مدیریت پرونده‌های GEO` },
+        { id: 'm10', title: '۱۰. تأیید دریافت اطلاعات مشتری', text: `با سلام و احترام\nمشتری گرامی، {name}\nاطلاعات شخصی و تماس شما با موفقیت دریافت و در پرونده ثبت گردیده است.\nدر صورت مشاهده هرگونه اشتباه در اطلاعات ثبت‌شده، لطفاً موضوع را به دفتر اطلاع دهید تا بررسی و اصلاح شود.\nبا احترام دفتر GEO` },
+        { id: 'm11', title: '۱۱. اعلام تکمیل مدارک اولیه', text: `با سلام و احترام خدمت {name} گرامی\nبه اطلاع شما می‌رسانیم که مدارک اولیه موردنیاز شما دریافت و بررسی ابتدایی آن انجام شده است.\nشماره پرونده: {contractNo}\nتاریخ بررسی: {date}\nوضعیت پرونده: {status}\nدر صورت نیاز به مدارک یا اطلاعات بیشتر، موضوع از طریق راه‌های ارتباطی به اطلاع شما خواهد رسید.\nبا احترام دفتر GEO` },
+        { id: 'm12', title: '۱۲. درخواست اصلاح اطلاعات ثبت‌شده', text: `با سلام و احترام\nجناب/سرکار خانم {name} گرامی\nدر بررسی اطلاعات پرونده شما، نیاز به اصلاح یا تکمیل برخی مشخصات مشاهده شده است.\nاطلاعات موردنیاز برای اصلاح: {notes}\nلطفاً اطلاعات صحیح را ارسال فرمایید تا پس از بررسی، پرونده شما به‌روزرسانی شود.\nاز همکاری شما سپاسگزاریم.\nبا احترام دفتر GEO` }
+    ],
+    cat3: [
+        { id: 'm13', title: '۱۳. درخواست ارسال پاسپورت', text: `با سلام و احترام خدمت {name} گرامی\nبرای تکمیل اطلاعات پرونده شما، لطفاً تصویر واضح و خوانای پاسپورت خود را ارسال فرمایید.\nلطفاً هنگام ارسال تصویر، از کامل‌بودن اطلاعات و خوانابودن مشخصات پاسپورت اطمینان حاصل کنید.\nشماره پرونده: {contractNo}\nبا احترام واحد بررسی مدارک GEO` },
+        { id: 'm14', title: '۱۴. درخواست تذکره', text: `با سلام و احترام\nمشتری گرامی، {name}\nبرای تکمیل اسناد هویتی پرونده شما، لطفاً تصویر واضح تذکره خود را ارسال فرمایید.\nدر صورت وجود دو طرف تذکره، لطفاً تصاویر هر دو طرف را ارسال کنید.\nاز همکاری شما سپاسگزاریم.\nدفتر GEO` },
+        { id: 'm15', title: '۱۵. درخواست عکس پرسنلی', text: `با سلام و احترام خدمت {name} گرامی\nلطفاً یک قطعه عکس پرسنلی واضح و باکیفیت مطابق شرایط اعلام‌شده برای پرونده خود ارسال فرمایید.\nدر صورت وجود شرایط خاص برای اندازه یا پس‌زمینه عکس، پیش از تهیه آن با مسئول پرونده هماهنگی فرمایید.\nبا احترام دفتر GEO` },
+        { id: 'm16', title: '۱۶. درخواست دیپلوم و ریزنمرات', text: `با سلام و احترام\nجناب/سرکار خانم {name} گرامی\nبرای تکمیل مدارک تحصیلی پرونده شما، لطفاً اسناد زیر را ارسال فرمایید:\n{notes}\nخواهشمندیم اسناد به‌صورت کامل، واضح و خوانا ارسال شوند.\nدر صورت نیاز به ترجمه رسمی یا تأییدات خاص، موضوع جداگانه به اطلاع شما خواهد رسید.\nبا احترام واحد بررسی مدارک GEO` },
+        { id: 'm17', title: '۱۷. درخواست ترجمه رسمی مدارک', text: `با سلام و احترام خدمت {name} گرامی\nبر اساس شرایط پرونده شما، ترجمه رسمی مدارک زیر موردنیاز است:\n{notes}\nلطفاً پیش از انجام ترجمه، درباره زبان، قالب و تأییدات موردنیاز با مسئول پرونده هماهنگی فرمایید تا از هزینه‌های اضافی جلوگیری شود.\nبا احترام دفتر GEO` },
+        { id: 'm18', title: '۱۸. اعلام نقص مدارک', text: `با سلام و احترام\nمشتری گرامی، {name}\nدر بررسی مدارک پرونده شما، موارد زیر هنوز تکمیل نشده است:\n{notes}\nلطفاً در صورت امکان، مدارک یادشده را در زمان مناسب ارسال فرمایید تا روند پیگیری پرونده با تأخیر غیرضروری مواجه نشود.\nاز همکاری شما سپاسگزاریم.\nبا احترام دفتر GEO` },
+        { id: 'm19', title: '۱۹. تأیید دریافت مدارک', text: `با سلام و احترام خدمت {name} گرامی\nبه اطلاع شما می‌رسانیم که مدارک ارسالی شما دریافت گردیده است.\nمدارک دریافت‌شده: {notes}\nتاریخ دریافت: {date}\nشماره پرونده: {contractNo}\nمدارک برای بررسی و ثبت در پرونده ارسال شده‌اند.\nبا احترام دفتر GEO` },
+        { id: 'm20', title: '۲۰. یادآوری مدارک باقی‌مانده', text: `با سلام و احترام\nجناب/سرکار خانم {name} گرامی\nیادآوری می‌شود که برخی مدارک پرونده شما هنوز دریافت نشده است.\nمدارک باقی‌مانده: {notes}\nلطفاً برای تکمیل پرونده، مدارک فوق را ارسال فرمایید.\nدر صورت ارسال قبلی مدارک، لطفاً این پیام را نادیده بگیرید و موضوع را جهت بررسی با دفتر هماهنگ کنید.\nبا احترام دفتر GEO` }
+    ],
+    cat4: [
+        { id: 'm21', title: '۲۱. اعلام ارسال درخواست به دانشگاه', text: `با سلام و احترام خدمت {name} گرامی\nبه اطلاع شما می‌رسانیم که درخواست تحصیلی شما برای دانشگاه موردنظر ارسال گردیده است.\nنام دانشگاه: {university}\nرشته تحصیلی: {major}\nمقطع: {degree}\nتاریخ ارسال: {date}\nشماره پرونده: {contractNo}\nدر حال حاضر منتظر دریافت پاسخ رسمی دانشگاه هستیم.\nبا احترام واحد امور تحصیلی GEO` },
+        { id: 'm22', title: '۲۲. اعلام در حال بررسی بودن درخواست دانشگاه', text: `با سلام و احترام\nمشتری گرامی، {name}\nدرخواست تحصیلی شما در دانشگاه {university} در مرحله بررسی قرار دارد.\nتاکنون نتیجه نهایی به دفتر اعلام نشده است.\nپس از دریافت پاسخ رسمی، اطلاعات جدید به اطلاع شما خواهد رسید.\nاز صبر و شکیبایی شما سپاسگزاریم.\nدفتر GEO` },
+        { id: 'm23', title: '۲۳. اعلام دریافت پذیرش دانشگاه', text: `با سلام و احترام خدمت {name} گرامی\nبا خرسندی به اطلاع شما می‌رسانیم که پاسخ پذیرش تحصیلی شما از دانشگاه {university} دریافت گردیده است.\nرشته: {major}\nمقطع: {degree}\nتاریخ دریافت پاسخ: {date}\nشماره پرونده: {contractNo}\nبرای بررسی شرایط پذیرش و مراحل بعدی، لطفاً با مسئول پرونده خود هماهنگی فرمایید.\nاین موفقیت را به شما تبریک عرض می‌کنیم.\nبا احترام دفتر GEO` },
+        { id: 'm24', title: '۲۴. اعلام عدم پذیرش دانشگاه', text: `با سلام و احترام\nجناب/سرکار خانم {name} گرامی\nبه اطلاع شما می‌رسانیم که مطابق پاسخ دریافت‌شده از دانشگاه {university}، درخواست پذیرش تحصیلی شما مورد تأیید قرار نگرفته است.\nتوضیحات رسمی: {notes}\nدر صورت تمایل، شرایط موجود و گزینه‌های احتمالی دیگر را بررسی خواهیم کرد.\nبا احترام واحد امور تحصیلی GEO` },
+        { id: 'm25', title: '۲۵. درخواست اصلاح اطلاعات تحصیلی', text: `با سلام و احترام خدمت {name} گرامی\nبرای ادامه بررسی درخواست تحصیلی شما، اصلاح اطلاعات زیر موردنیاز است:\n{notes}\nلطفاً اطلاعات صحیح و اسناد مربوطه را ارسال فرمایید تا پس از بررسی، مراحل بعدی پیگیری شود.\nبا احترام دفتر GEO` },
+        { id: 'm26', title: '۲۶. اطلاع‌رسانی تأخیر پاسخ دانشگاه', text: `با سلام و احترام\nمشتری گرامی، {name}\nبه اطلاع شما می‌رسانیم که پاسخ نهایی دانشگاه {university} تاکنون دریافت نشده است.\nپرونده شما در وضعیت پیگیری قرار دارد و به محض دریافت اطلاعات معتبر، موضوع را به اطلاع شما خواهیم رساند.\nاز شکیبایی شما سپاسگزاریم.\nبا احترام دفتر GEO` }
+    ],
+    cat5: [
+        { id: 'm27', title: '۲۷. اعلام ارسال درخواست ویزا', text: `با سلام و احترام خدمت {name} گرامی\nبه اطلاع شما می‌رسانیم که درخواست مربوط به پرونده ویزای شما ارسال گردیده است.\nشماره پرونده: {contractNo}\nکشور مقصد: {country}\nتاریخ ارسال: {date}\nوضعیت فعلی: ارسال‌شده و در انتظار مرحله بعدی بررسی.\nبا احترام واحد پیگیری ویزای GEO` },
+        { id: 'm28', title: '۲۸. اعلام دریافت کد پیگیری', text: `با سلام و احترام\nجناب/سرکار خانم {name} گرامی\nکد یا شماره پیگیری مربوط به درخواست شما دریافت گردیده است.\nشماره پرونده: {contractNo}\nکد پیگیری: {billNo}\nتاریخ دریافت: {date}\nاین اطلاعات در سوابق پرونده شما ثبت شده است.\nبا احترام دفتر GEO` },
+        { id: 'm29', title: '۲۹. اعلام در حال بررسی بودن ویزا', text: `با سلام و احترام خدمت {name} گرامی\nدرخواست ویزای شما در حال حاضر در مرحله بررسی توسط مرجع مربوطه قرار دارد.\nشماره پرونده: {contractNo}\nکشور مقصد: {country}\nوضعیت: در حال بررسی\nتا این لحظه نتیجه نهایی دریافت نشده است. به محض دریافت پاسخ رسمی، شما را مطلع خواهیم ساخت.\nبا احترام دفتر GEO` },
+        { id: 'm30', title: '۳۰. اعلام صدور ویزا', text: `با سلام و احترام خدمت جناب/سرکار خانم {name} گرامی\nبا خرسندی به اطلاع شما می‌رسانیم که طبق نتیجه رسمی دریافت‌شده، ویزای درخواست شما صادر گردیده است.\nکشور مقصد: {country}\nشماره پرونده: {contractNo}\nتاریخ اعلام نتیجه: {date}\nاین موفقیت را به شما تبریک عرض می‌کنیم.\nلطفاً جهت دریافت اطلاعات مربوط به مراحل بعدی و بررسی مشخصات ویزا با دفتر هماهنگی فرمایید.\nبا آرزوی موفقیت و سفر خوش برای شما.\nبا احترام مدیریت دفتر GEO` },
+        { id: 'm31', title: '۳۱. اعلام رد درخواست ویزا', text: `با سلام و احترام خدمت {name} گرامی\nبا تأسف به اطلاع شما می‌رسانیم که بر اساس نتیجه رسمی اعلام‌شده از سوی مرجع مربوطه، درخواست ویزای شما مورد تأیید قرار نگرفته است.\nشماره پرونده: {contractNo}\nکشور مقصد: {country}\nتوضیحات رسمی: {notes}\nدر صورت تمایل، می‌توانیم نتیجه و شرایط پرونده شما را بررسی کرده و درباره گزینه‌های احتمالی بعدی راهنمایی ارائه کنیم.\nاز اعتماد شما سپاسگزاریم.\nبا احترام دفتر GEO` },
+        { id: 'm32', title: '۳۲. اعلام نیاز به مدارک اضافی', text: `با سلام و احترام\nمشتری گرامی، {name}\nدر روند بررسی درخواست شما، ارائه مدارک یا اطلاعات تکمیلی از سوی مرجع مربوطه درخواست شده است.\nموارد موردنیاز: {notes}\nلطفاً برای جلوگیری از تأخیر بیشتر، موارد فوق را در زمان اعلام‌شده ارسال فرمایید.\nبا احترام واحد پیگیری ویزای GEO` },
+        { id: 'm33', title: '۳۳. اعلام وقت سفارت', text: `با سلام و احترام خدمت {name} گرامی\nبه اطلاع شما می‌رسانیم که وقت مراجعه شما طبق اطلاعات دریافت‌شده به شرح زیر تعیین گردیده است:\nتاریخ: {date}\nمحل مراجعه: سفارت {country}\nشماره پرونده: {contractNo}\nلطفاً پیش از مراجعه، مدارک و شرایط لازم را با مسئول پرونده بررسی فرمایید.\nبا احترام دفتر GEO` },
+        { id: 'm34', title: '۳۴. یادآوری وقت سفارت', text: `با سلام و احترام\nجناب/سرکار خانم {name} گرامی\nیادآوری می‌شود که وقت مراجعه شما در تاریخ {date} تعیین گردیده است.\nخواهشمندیم برای حضور به‌موقع برنامه‌ریزی فرمایید و مدارک موردنیاز را همراه داشته باشید.\nدر صورت وجود هرگونه تغییر در وقت تعیین‌شده، اطلاعات جدید به شما اطلاع داده خواهد شد.\nبا احترام دفتر GEO` },
+        { id: 'm35', title: '۳۵. اعلام تأخیر در روند ویزا', text: `با سلام و احترام خدمت {name} گرامی\nاز اینکه در روند بررسی پرونده شما تأخیر ایجاد شده است، متأسفیم.\nدر حال حاضر نتیجه نهایی از مرجع مربوطه دریافت نشده و وضعیت پرونده همچنان در حال پیگیری است.\nما تلاش می‌کنیم اطلاعات معتبر و جدید را در اختیار شما قرار دهیم.\nاز صبر و همکاری شما سپاسگزاریم.\nبا احترام مدیریت دفتر GEO` },
+        { id: 'm36', title: '۳۶. اعلام تکمیل مراحل پرونده ویزا', text: `با سلام و احترام\nمشتری گرامی، {name}\nبه اطلاع شما می‌رسانیم که مراحل ثبت‌شده مربوط به درخواست ویزای شما در دفتر به پایان رسیده است.\nشماره پرونده: {contractNo}\nوضعیت نهایی: {status}\nتاریخ: {date}\nلطفاً برای دریافت توضیحات و اسناد مربوطه با دفتر هماهنگی فرمایید.\nبا احترام دفتر GEO` }
+    ],
+    cat6: [
+        { id: 'm37', title: '۳۷. اعلام مشخصات مالی قرارداد', text: `با سلام و احترام خدمت {name} گرامی\nاطلاعات مالی قرارداد شما در سیستم دفتر غرجستان به شرح زیر ثبت شده است:\nشماره قرارداد: {contractNo}\nشماره پرونده: {contractNo}\nمبلغ کل قرارداد: {total} {currency}\nمبلغ پرداخت‌شده: {paid} {currency}\nمبلغ باقی‌مانده: {remain} {currency}\nدر صورت وجود مغایرت در اطلاعات، لطفاً جهت بررسی با دفتر تماس بگیرید.\nبا احترام واحد مالی GEO` },
+        { id: 'm38', title: '۳۸. تأیید دریافت پرداخت', text: `با سلام و احترام\nجناب/سرکار خانم {name} گرامی\nدریافت مبلغ {paid} {currency} بابت پرونده شماره {contractNo} در سوابق مالی دفتر ثبت گردید.\nتاریخ پرداخت: {date}\nمجموع پرداختی: {paid} {currency}\nب
