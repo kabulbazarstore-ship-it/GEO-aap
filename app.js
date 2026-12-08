@@ -741,4 +741,160 @@ const WA_MESSAGES = {
     ],
     cat6: [
         { id: 'm37', title: '۳۷. اعلام مشخصات مالی قرارداد', text: `با سلام و احترام خدمت {name} گرامی\nاطلاعات مالی قرارداد شما در سیستم دفتر غرجستان به شرح زیر ثبت شده است:\nشماره قرارداد: {contractNo}\nشماره پرونده: {contractNo}\nمبلغ کل قرارداد: {total} {currency}\nمبلغ پرداخت‌شده: {paid} {currency}\nمبلغ باقی‌مانده: {remain} {currency}\nدر صورت وجود مغایرت در اطلاعات، لطفاً جهت بررسی با دفتر تماس بگیرید.\nبا احترام واحد مالی GEO` },
-        { id: 'm38', title: '۳۸. تأیید دریافت پرداخت', text: `با سلام و احترام\nجناب/سرکار خانم {name} گرامی\nدریافت مبلغ {paid} {currency} بابت پرونده شماره {contractNo} در سوابق مالی دفتر ثبت گردید.\nتاریخ پرداخت: {date}\nمجموع پرداختی: {paid} {currency}\nب
+        { id: 'm38', title: '۳۸. تأیید دریافت پرداخت', text: `با سلام و احترام\nجناب/سرکار خانم {name} گرامی\nدریافت مبلغ {paid} {currency} بابت پرونده شماره {contractNo} در سوابق مالی دفتر ثبت گردید.\nتاریخ پرداخت: {date}\nمجموع پرداختی: {paid} {currency}\nباقی‌مانده حساب: {remain} {currency}\nاز همکاری و اعتماد شما سپاسگزاریم.\nبا احترام واحد مالی دفتر GEO` },
+        { id: 'm39', title: '۳۹. یادآوری مانده حساب', text: `با سلام و احترام خدمت {name} گرامی\nبر اساس اطلاعات مالی ثبت‌شده در سیستم دفتر، وضعیت حساب شما به شرح زیر است:\nمبلغ کل قرارداد: {total} {currency}\nمجموع پرداختی: {paid} {currency}\nباقی‌مانده: {remain} {currency}\nخواهشمندیم جهت هماهنگی پرداخت باقی‌مانده، با واحد مالی دفتر تماس حاصل فرمایید.\nدر صورت انجام پرداخت اخیر، لطفاً رسید خود را ارسال کنید تا حساب شما بررسی و به‌روزرسانی شود.\nبا احترام واحد مالی GEO` },
+        { id: 'm40', title: '۴۰. تأیید تسویه حساب', text: `با سلام و احترام\nمشتری گرامی، {name}\nبه اطلاع شما می‌رسانیم که طبق سوابق مالی تأییدشده دفتر، مبلغ قرارداد شماره {contractNo} به‌طور کامل پرداخت و تسویه گردیده است.\nمبلغ کل: {total} {currency}\nمجموع پرداختی: {paid} {currency}\nمانده حساب: صفر\nاز اعتماد شما سپاسگزاریم.\nبا احترام واحد مالی دفتر GEO` },
+        { id: 'm41', title: '۴۱. ارسال قرارداد', text: `با سلام و احترام خدمت {name} گرامی\nنسخه قرارداد مربوط به خدمات مورد توافق شما آماده و ارسال گردیده است.\nشماره قرارداد: {contractNo}\nتاریخ قرارداد: {date}\nخواهشمندیم متن قرارداد را با دقت مطالعه فرمایید و در صورت وجود هرگونه پرسش یا ابهام، پیش از تأیید نهایی با دفتر هماهنگی کنید.\nبا احترام مدیریت دفتر GEO` },
+        { id: 'm42', title: '۴۲. یادآوری موعد پرداخت', text: `با سلام و احترام\nجناب/سرکار خانم {name} گرامی\nیادآوری می‌شود که طبق توافق ثبت‌شده در قرارداد، موعد پرداخت مبلغ {remain} {currency} در تاریخ {date} تعیین شده است.\nدر صورت انجام پرداخت، لطفاً رسید مربوطه را جهت ثبت در سوابق مالی ارسال فرمایید.\nاز همکاری شما سپاسگزاریم.\nبا احترام واحد مالی GEO` }
+    ],
+    cat7: [
+        { id: 'm43', title: '۴۳. پیگیری وضعیت پرونده', text: `با سلام و احترام خدمت {name} گرامی\nبرای اطلاع‌رسانی درباره وضعیت پرونده شما با شماره {contractNo} پیام می‌دهیم.\nوضعیت فعلی پرونده: {status}\nآخرین به‌روزرسانی: {date}\nتوضیحات: {notes}\nدر صورت داشتن پرسش یا دریافت اطلاعات جدید، لطفاً با دفتر در ارتباط باشید.\nبا احترام واحد پیگیری GEO` },
+        { id: 'm44', title: '۴۴. عذرخواهی بابت تأخیر در پاسخگویی', text: `با سلام و احترام\nمشتری گرامی، {name}\nاز تأخیر در پاسخگویی به پیام یا درخواست شما پوزش می‌طلبیم.\nدرخواست شما دریافت شده و برای بررسی به مسئول مربوطه ارجاع گردیده است.\nاز شکیبایی و درک شما سپاسگزاریم.\nبا احترام واحد پاسخگویی دفتر GEO` },
+        { id: 'm45', title: '۴۵. پاسخ به شکایت مشتری', text: `با سلام و احترام خدمت {name} گرامی\nاز اینکه موضوع موردنظر خود را با ما در میان گذاشته‌اید، سپاسگزاریم.\nدرخواست و شکایت شما با شماره پیگیری {contractNo} ثبت گردیده است.\nموضوع جهت بررسی به مسئول مربوطه ارجاع شده است و پس از بررسی، نتیجه و توضیحات لازم به اطلاع شما خواهد رسید.\nهدف ما رسیدگی منصفانه، شفاف و مسئولانه به درخواست‌های مشتریان است.\nبا احترام مدیریت دفتر خدمات تحصیلی غرجستان (GEO)` },
+        { id: 'm46', title: '۴۶. اعلام نتیجه بررسی شکایت', text: `با سلام و احترام\nجناب/سرکار خانم {name} گرامی\nدر پی درخواست و موضوع مطرح‌شده از سوی شما، بررسی‌های لازم انجام شده است.\nنتیجه بررسی: {status}\nتوضیحات: {notes}\nدر صورت وجود اسناد یا اطلاعات تکمیلی، می‌توانید آن‌ها را جهت بررسی بیشتر به دفتر ارائه فرمایید.\nبا احترام مدیریت دفتر GEO` },
+        { id: 'm47', title: '۴۷. درخواست صبر و همکاری', text: `با سلام و احترام خدمت {name} گرامی\nاز همراهی و صبوری شما در روند پیگیری پرونده سپاسگزاریم.\nبرخی مراحل پرونده به بررسی و پاسخ مراجع مربوطه وابسته است و ممکن است زمان بیشتری نیاز داشته باشد.\nدفتر ما موضوع را در حدود خدمات و مسئولیت‌های توافق‌شده پیگیری خواهد کرد.\nاز اعتماد و همکاری شما سپاسگزاریم.\nبا احترام دفتر GEO` }
+    ],
+    cat8: [
+        { id: 'm48', title: '۴۸. تبریک پذیرش یا صدور ویزا', text: `با سلام و احترام خدمت جناب/سرکار خانم {name} گرامی\nدریافت نتیجه مثبت پرونده شما را صمیمانه تبریک عرض می‌کنیم.\nامیدواریم این موفقیت، آغازگر فصل تازه‌ای از پیشرفت، آرامش و دستاوردهای ارزشمند در زندگی شما باشد.\nاز اینکه در این مسیر به دفتر خدمات تحصیلی غرجستان اعتماد کردید، سپاسگزاریم.\nبا آرزوی موفقیت‌های بیشتر برای شما.\nمدیریت و کارکنان دفتر GEO` },
+        { id: 'm49', title: '۴۹. تأیید لغو پرونده', text: `با سلام و احترام\nمشتری گرامی، {name}\nبه اطلاع شما می‌رسانیم که درخواست لغو پرونده شما با شماره {contractNo} دریافت و در سیستم ثبت گردیده است.\nتاریخ ثبت درخواست: {date}\nتوضیحات: {notes}\nشرایط مالی و تعهدات مربوط به لغو پرونده، مطابق مفاد قرارداد و توافقات ثبت‌شده بررسی خواهد شد.\nبا احترام مدیریت دفتر GEO` },
+        { id: 'm50', title: '۵۰. اطلاع‌رسانی درباره بازپرداخت', text: `با سلام و احترام خدمت {name} گرامی\nدر ارتباط با درخواست بازپرداخت شما، موضوع بر اساس مفاد قرارداد و سوابق مالی پرونده بررسی می‌شود.\nمبلغ مورد بررسی: {total} {currency}\nشماره پرونده: {contractNo}\nتوضیحات: {notes}\nنتیجه بررسی و شرایط احتمالی بازپرداخت پس از تأیید به اطلاع شما خواهد رسید.\nبا احترام واحد مالی و مدیریت GEO` },
+        { id: 'm51', title: '۵۱. تشکر پس از پایان همکاری', text: `با سلام و احترام خدمت {name} گرامی\nاز اینکه دفتر خدمات تحصیلی غرجستان (GEO) را برای دریافت خدمات انتخاب کردید، صمیمانه سپاسگزاریم.\nهمکاری با شما برای مجموعه ما ارزشمند بوده است.\nامیدواریم خدمات ارائه‌شده رضایت شما را فراهم کرده باشد و در ادامه مسیر زندگی و تحصیل خود موفق و سربلند باشید.\nبا احترام مدیریت دفتر GEO` },
+        { id: 'm52', title: '۵۲. درخواست نظر و پیشنهاد', text: `با سلام و احترام\nمشتری گرامی، {name}\nاز همکاری شما با دفتر خدمات تحصیلی غرجستان سپاسگزاریم.\nخوشحال می‌شویم نظر، پیشنهاد یا انتقاد خود را درباره کیفیت خدمات و نحوه پاسخگویی همکاران ما با دفتر در میان بگذارید.\nدیدگاه شما به ما کمک می‌کند خدمات خود را بهتر و مسئولانه‌تر ارائه کنیم.\nبا احترام دفتر GEO` }
+    ]
+};
+
+function populateWaDropdown() {
+    const sel = $('wa-customer');
+    sel.innerHTML = '<option value="custom">-- شماره غیر مشتری --</option>' + customers.map(c => `<option value="${c.id}">${c.name} ${c.lastName}</option>`).join('');
+}
+
+function populateWaMessages() {
+    const cat = $('wa-category').value;
+    const sel = $('wa-template');
+    if(!cat) {
+        sel.innerHTML = '<option value="">-- ابتدا دسته را انتخاب کنید --</option>';
+        return;
+    }
+    sel.innerHTML = '<option value="">-- انتخاب کنید --</option>' + 
+        WA_MESSAGES[cat].map(m => `<option value="${m.id}">${m.title}</option>`).join('');
+    $('wa-preview').value = '';
+}
+
+function onWaCustomerChange() {
+    const id = $('wa-customer').value;
+    if (id !== 'custom') {
+        const c = customers.find(x => x.id === id);
+        if (c) $('wa-phone').value = c.phone || '';
+    } else $('wa-phone').value = '';
+    generateWaMessage();
+}
+
+function generateWaMessage() {
+    const id = $('wa-customer').value;
+    const cat = $('wa-category').value;
+    const msgId = $('wa-template').value;
+    
+    if (!cat || !msgId) { $('wa-preview').value = ''; return; }
+    
+    let c = { name: 'همراه گرامی', country: '', contractNo: '', date: '', total: '', paid: '', currency: '', major: '', degree: '', university: '', status: '', notes: '', billNo: '', employee: '' };
+    if (id !== 'custom') c = customers.find(x => x.id === id) || c;
+    
+    const msg = WA_MESSAGES[cat].find(m => m.id === msgId);
+    if(!msg) return;
+
+    let text = msg.text;
+    text = text.replace(/{name}/g, c.name + ' ' + (c.lastName || ''));
+    text = text.replace(/{country}/g, c.country || '—');
+    text = text.replace(/{contractNo}/g, c.contractNo || '—');
+    text = text.replace(/{date}/g, getPersianDate(new Date()));
+    text = text.replace(/{total}/g, c.total || '0');
+    text = text.replace(/{paid}/g, c.paid || '0');
+    text = text.replace(/{remain}/g, (parseFloat(c.total||0) - parseFloat(c.paid||0)).toString());
+    text = text.replace(/{currency}/g, c.currency || '$');
+    text = text.replace(/{major}/g, c.major || '—');
+    text = text.replace(/{degree}/g, c.degree || '—');
+    text = text.replace(/{university}/g, c.university || '—');
+    text = text.replace(/{status}/g, STATUS_LABELS[c.status] || c.status || '—');
+    text = text.replace(/{notes}/g, c.notes || '—');
+    text = text.replace(/{billNo}/g, c.billNo || '—');
+    text = text.replace(/{employee}/g, c.assignedEmployee || '—');
+
+    $('wa-preview').value = text;
+}
+
+function copyWaMessage() { const t = $('wa-preview'); if(t.value) { t.select(); document.execCommand('copy'); showToast('کپی شد'); } }
+function sendWaMessage() {
+    let phone = $('wa-phone').value.replace(/\D/g, '');
+    if (phone.startsWith('0')) phone = '93' + phone.slice(1);
+    if (phone && $('wa-preview').value) window.open(`https://wa.me/${phone}?text=${encodeURIComponent($('wa-preview').value)}`, '_blank');
+}
+
+/* ═════════ INIT & UTILS ═════════ */
+function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.main-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    $('view-' + tab)?.classList.add('active');
+    $('nav-' + tab)?.classList.add('active');
+    if (tab === 'customers') renderTable();
+    if (tab === 'home') renderHomeCharts();
+    if (tab === 'reports') renderReports();
+}
+function filterFromStat(s) { $('status-filter').value = s; switchTab('customers'); onSearch(); }
+function onSearch() { filters.search = $('search-input').value.trim().toLowerCase(); filters.status = $('status-filter').value; filters.page = 1; renderTable(); }
+function onPerPageChange() { 
+    const v = $('perpage-filter').value;
+    filters.perPage = v === 'all' ? 'all' : parseInt(v);
+    filters.page = 1;
+    renderTable();
+}
+function goPage(p) { filters.page = p; renderTable(); }
+function toggleTheme() { const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); $('theme-icon').className = 'fas fa-' + (t === 'dark' ? 'sun' : 'moon'); localStorage.setItem(STORAGE.theme, t); }
+function setTheme(t) { document.documentElement.setAttribute('data-theme', t); $('theme-icon').className = 'fas fa-' + (t === 'dark' ? 'sun' : 'moon'); localStorage.setItem(STORAGE.theme, t); $('theme-btn-light').classList.toggle('active', t==='light'); $('theme-btn-dark').classList.toggle('active', t==='dark'); }
+
+let calcStr = '';
+function calcKey(v) {
+    const screen = $('calc-screen');
+    if (v === 'C') { calcStr = ''; screen.innerText = '0'; return; }
+    if (v === '=') { try { calcStr = eval(calcStr).toString(); screen.innerText = calcStr; } catch { screen.innerText = 'خطا'; } return; }
+    if (v === '←') { calcStr = calcStr.slice(0, -1); screen.innerText = calcStr || '0'; return; }
+    calcStr += v; screen.innerText = calcStr;
+}
+
+function initApp() {
+    const t = localStorage.getItem(STORAGE.theme) || 'light';
+    setTheme(t);
+    renderAll();
+}
+
+// Expose to window
+Object.assign(window, { switchTab, filterFromStat, onSearch, onPerPageChange, goPage, openEditModal, saveCustomer, deleteCustomer, openView, editFromView, exportPDF, exportWord, openExportModal, toggleExportAll, exportExcel, backupJSON, triggerRestore, restoreJSON, triggerImportExcel, importExcel, confirmClearAll, onWaCustomerChange, populateWaMessages, generateWaMessage, copyWaMessage, sendWaMessage, logout, toggleTheme, setTheme, togglePassword, closeModal, openModal, confirmAction, calcKey, openAddUserForm, editUser, saveUser, deleteUser, resetUserPassword, updateAgeDisplay, onRateChange, convertFromAFN, convertFromUSD });
+
+// Event Listeners
+document.getElementById('theme-toggle-btn').addEventListener('click', toggleTheme);
+document.getElementById('theme-btn-light').addEventListener('click', () => setTheme('light'));
+document.getElementById('theme-btn-dark').addEventListener('click', () => setTheme('dark'));
+document.getElementById('logout-btn').addEventListener('click', logout);
+document.getElementById('toggle-pw-btn').addEventListener('click', togglePassword);
+
+document.querySelectorAll('.form-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        document.querySelectorAll('.form-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        $('tab-' + tab.dataset.tab).classList.add('active');
+    });
+});
+
+/* ═════════ REGISTER SERVICE WORKER FOR PWA INSTALL ═════════ */
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js')
+            .then(registration => {
+                console.log('✅ ServiceWorker registered successfully with scope: ', registration.scope);
+            })
+            .catch(err => {
+                console.log('❌ ServiceWorker registration failed: ', err);
+            });
+    });
+}
