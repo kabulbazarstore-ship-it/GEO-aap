@@ -1,79 +1,74 @@
-const CACHE_VERSION = 'geo-v6.0.0'; // نسخه جدید
-const APP_SHELL = [
-    './',
-    './index.html',
-    './style.css',
-    './app.js',
-    './manifest.json',
-    './icon-192.png',
-    './icon-512.png'
+const CACHE_NAME = 'geo-cache-v1';
+const ASSETS_TO_CACHE = [
+  './',
+  './index.html',
+  './style.css',
+  './app.js',
+  './all.min.css',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
-self.addEventListener('install', event => {
-    event.waitUntil(
-        caches.open(CACHE_VERSION)
-            .then(cache => cache.addAll(APP_SHELL).catch(err => console.warn('Precache partial:', err)))
-            .then(() => self.skipWaiting())
-    );
+// ۱. نصب سرویس ورکر و کش کردن فایل‌های اصلی
+self.addEventListener('install', (event) => {
+  self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(ASSETS_TO_CACHE);
+    }).catch(err => console.log('Cache error:', err))
+  );
 });
 
-self.addEventListener('activate', event => {
-    event.waitUntil(
-        caches.keys().then(keys => Promise.all(
-            keys.filter(k => k !== CACHE_VERSION).map(k => caches.delete(k))
-        )).then(() => self.clients.claim())
-    );
-});
-
-self.addEventListener('fetch', event => {
-    if (event.request.method !== 'GET') return;
-    const url = new URL(event.request.url);
-
-    if (url.hostname.includes('googleapis.com') || url.hostname.includes('firebase') || url.hostname.includes('firebaseio') || url.hostname.includes('gstatic.com')) {
-        return;
-    }
-
-    if (url.pathname.endsWith('/') || url.pathname.endsWith('index.html')) {
-        event.respondWith(
-            fetch(event.request).then(res => {
-                const clone = res.clone();
-                caches.open(CACHE_VERSION).then(c => c.put(event.request, clone));
-                return res;
-            }).catch(() => caches.match(event.request))
-        );
-        return;
-    }
-
-    if (url.origin === location.origin) {
-        event.respondWith(
-            caches.match(event.request).then(cached => {
-                if (cached) return cached;
-                return fetch(event.request).then(res => {
-                    if (res && res.ok) {
-                        const clone = res.clone();
-                        caches.open(CACHE_VERSION).then(c => c.put(event.request, clone));
-                    }
-                    return res;
-                }).catch(() => caches.match('./index.html'));
-            })
-        );
-        return;
-    }
-
-    event.respondWith(
-        caches.match(event.request).then(cached => {
-            const network = fetch(event.request).then(res => {
-                if (res && res.ok) {
-                    const clone = res.clone();
-                    caches.open(CACHE_VERSION).then(c => c.put(event.request, clone));
-                }
-                return res;
-            }).catch(() => cached);
-            return cached || network;
+// ۲. فعال‌سازی و پاک کردن کش‌های قدیمی
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((cacheNames) => {
+      return Promise.all(
+        cacheNames.map((cache) => {
+          if (cache !== CACHE_NAME) {
+            return caches.delete(cache);
+          }
         })
-    );
+      );
+    })
+  );
+  self.clients.claim();
 });
 
-self.addEventListener('message', event => {
-    if (event.data === 'SKIP_WAITING') self.skipWaiting();
+// ۳. استراتژی دریافت (Fetch)
+self.addEventListener('fetch', (event) => {
+  const url = event.request.url;
+
+  // به هیچ وجه درخواست‌های مربوط به Firebase و API ها را کش نکن (باعث تداخل می‌شود)
+  if (url.includes('firebase') || 
+      url.includes('googleapis.com') || 
+      url.includes('firestore') || 
+      url.includes('gstatic.com')) {
+    return; // اجازه بده مثل حالت عادی از اینترنت لود شوند
+  }
+
+  // برای بقیه فایل‌ها: اول از کش بده، اگر نبود از اینترنت بگیر و کش کن (Cache First)
+  event.respondWith(
+    caches.match(event.request).then((cachedResponse) => {
+      if (cachedResponse) {
+        return cachedResponse; // اگر در کش بود، سریع نمایش بده
+      }
+
+      return fetch(event.request).then((response) => {
+        // اگر درخواست موفق بود و از نوع فایل‌های استاتیک بود، کش کن
+        if (response && response.status === 200 && response.type === 'basic') {
+          const responseToCache = response.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseToCache);
+          });
+        }
+        return response;
+      }).catch(() => {
+        // اگر اینترنت قطع بود و فایلی در کش نبود (مثلاً عکس‌های داینامیک)
+        // اینجا می‌تونی یک صفحه خطای آفلاین برگردونی، فعلاً خالی برمی‌گردونیم
+        return new Response('', { status: 404, statusText: 'Offline' });
+      });
+    })
+  );
 });

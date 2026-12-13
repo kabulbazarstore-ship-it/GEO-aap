@@ -2,449 +2,788 @@
 <html lang="fa" dir="rtl" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
     <meta name="theme-color" content="#7b1d2b">
     <meta name="description" content="GEO | سیستم جامع مدیریت مشاوره تحصیلی غرجستان">
-    
+    <meta name="format-detection" content="telephone=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="GEO">
+    <meta name="mobile-web-app-capable" content="yes">
+
     <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="manifest" href="manifest.json">
 
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+
+    <!-- Font: Vazirmatn -->
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/misc/Farsi-Digits/font-face.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- فونت آوسام حذف شد، آیکون‌ها اکنون SVG هستند -->
+
+    <link rel="stylesheet" href="all.min.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer onerror="this.onerror=null;var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js';document.head.appendChild(s);"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
 
     <title>GEO | سیستم جامع مدیریت</title>
-    
-    <!-- اتصال به فایل استایل -->
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <!-- ═══ Loading ═══ -->
-    <div id="loading-screen" class="loading-screen">
-        <div class="spinner"></div>
-        <p>در حال اتصال به سرور…</p>
+<noscript>
+    <div style="padding:20px;text-align:center;background:#7b1d2b;color:#fff;font-family:sans-serif;">
+        برای استفاده از این برنامه، لطفاً جاوااسکریپت مرورگر خود را فعال کنید.
+    </div>
+</noscript>
+
+<!-- ═══ Loading Screen ═══ -->
+<div id="loading-screen" class="loading-screen">
+    <div class="spinner"></div>
+    <p>در حال اتصال به سرور…</p>
+</div>
+
+<!-- ═══ Login Screen (Glassmorphism Design) ═══ -->
+<div id="login-screen" class="login-screen" style="display:none;">
+    <div class="login-bg-bubbles">
+        <div class="bubble bubble-1"></div>
+        <div class="bubble bubble-2"></div>
+        <div class="bubble bubble-3"></div>
+        <div class="bubble bubble-4"></div>
     </div>
 
-    <!-- ═══ Login ═══ -->
-    <div id="login-screen" class="login-screen" style="display:none;">
-        <div class="login-card">
-            <div class="login-logo">
-                <img src="icon-512.png" alt="GEO Logo">
+    <div class="login-card glassy-card">
+        <div class="login-header">
+            <div class="login-logo-box">GEO</div>
+            <h1>ورود</h1>
+            <p>به حساب کاربری خود وارد شوید</p>
+        </div>
+
+        <form id="login-form" autocomplete="on" novalidate>
+            <div class="glassy-input-group">
+                <label>ایمیل</label>
+                <div class="input-wrap">
+                    <input type="email" id="login-email" required dir="ltr" placeholder="admin@geo.af" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false">
+                    <!-- User Icon -->
+                    <svg class="svg-icon" viewBox="0 0 448 512"><path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3C0 498.7 13.3 512 29.7 512H418.3c16.4 0 29.7-13.3 29.7-29.7C448 383.8 368.2 304 269.7 304H178.3z"/></svg>
+                </div>
             </div>
-            <h1>GEO</h1>
-            <p class="login-subtitle">سیستم جامع مدیریت مشاوره تحصیلی غرجستان</p>
-            <form id="login-form">
-                <div class="login-field">
-                    <label>ایمیل</label>
-                    <input type="email" id="login-email" required dir="ltr" placeholder="you@example.com">
+
+            <div class="glassy-input-group">
+                <label>رمز عبور</label>
+                <div class="input-wrap">
+                    <input type="password" id="login-password" required dir="ltr" placeholder="••••••••" autocomplete="current-password">
+                    <!-- Lock Icon -->
+                    <svg class="svg-icon" viewBox="0 0 448 512"><path d="M144 144v48H304V144c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192V144C80 64.5 144.5 0 224 0s144 64.5 144 144v48h16c35.3 0 64 28.7 64 64V448c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64V256c0-35.3 28.7-64 64-64H80z"/></svg>
+                    <button type="button" class="pw-toggle" id="toggle-pw-btn" tabindex="-1" aria-label="نمایش رمز">
+                        <!-- Eye Icon -->
+                        <svg class="svg-icon" id="pw-icon" viewBox="0 0 576 512"><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg>
+                    </button>
                 </div>
-                <div class="login-field">
-                    <label>رمز عبور</label>
-                    <div class="password-wrap">
-                        <input type="password" id="login-password" required dir="ltr" placeholder="••••••••">
-                        <button type="button" class="pw-toggle" id="toggle-pw-btn"><i class="fas fa-eye" id="pw-icon"></i></button>
-                    </div>
-                </div>
-                <div id="login-error" class="login-error"></div>
-                <button type="submit" class="login-btn" id="login-btn">
-                    <span class="btn-text">ورود به سیستم</span>
-                </button>
-            </form>
-            <p class="login-footer">© GEO Visa Consultancy — Kabul, Afghanistan</p>
+            </div>
+
+            <div class="login-options">
+                <label><input type="checkbox" id="remember-me"> مرا به خاطر بسپار</label>
+                <a href="#" onclick="event.preventDefault();if(window.toast)toast('برای بازیابی رمز با پشتیبانی تماس بگیرید','info');">فراموشی رمز؟</a>
+            </div>
+
+            <div id="login-error" class="login-error" role="alert"></div>
+
+            <button type="submit" class="glassy-btn" id="login-btn">
+                <span>ورود به سیستم</span>
+                <!-- Arrow Left Icon -->
+                <svg class="svg-icon" viewBox="0 0 448 512"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.2 288 416 288c17.7 0 32-14.3 32-32s-14.3-32-32-32l-306.7 0L214.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg>
+            </button>
+        </form>
+
+        <div class="login-footer">
+            حساب کاربری ندارید؟ <a href="tel:0784030240">تماس با پشتیبانی</a>
         </div>
     </div>
+</div>
 
-    <!-- ═══ App ═══ -->
-    <div id="app-container" class="app-container" style="display:none;">
-        <div class="toast-container" id="toast-container"></div>
+<!-- ═══ App Container ═══ -->
+<div id="app-container" class="app-container" style="display:none;">
 
-        <header class="top-header">
-            <div class="header-title">
-                <img src="icon-192.png" alt="GEO" class="header-logo">
-                <div>
-                    <h2 id="page-title">خانه</h2>
-                    <p id="page-date">—</p>
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+    <!-- ═══ Top Header ═══ -->
+    <header class="top-header">
+        <div class="header-title">
+            <img src="icon-192.png" alt="GEO" class="header-logo" width="42" height="42"
+                 onerror="this.onerror=null;this.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 100 100&quot;><rect width=&quot;100&quot; height=&quot;100&quot; rx=&quot;20&quot; fill=&quot;#7b1d2b&quot;/><text x=&quot;50&quot; y=&quot;65&quot; text-anchor=&quot;middle&quot; font-family=&quot;Arial&quot; font-weight=&quot;bold&quot; font-size=&quot;35&quot; fill=&quot;#c3a06c&quot;>GEO</text></svg>');">
+            <div>
+                <h2 id="page-title">خانه</h2>
+                <p id="page-date">—</p>
+            </div>
+        </div>
+        <div class="header-actions">
+            <div class="user-badge" title="کاربر جاری">
+                <svg class="svg-icon" viewBox="0 0 496 512"><path d="M248 8C111 8 0 119 0 256s111 248 248 248 248-111 248-248S385 8 248 8zm0 96c48.6 0 88 39.4 88 88s-39.4 88-88 88-88-39.4-88-88 39.4-88 88-88zm0 344c-58.7 0-111.3-26.6-146.5-68.2 18.8-35.4 55.6-59.8 98.5-59.8 2.4 0 4.8.4 7.1 1.1 13 4.2 26.6 6.9 40.9 6.9 14.3 0 28-2.7 40.9-6.9 2.3-.7 4.7-1.1 7.1-1.1 42.9 0 79.7 24.4 98.5 59.8C359.3 421.4 306.7 448 248 448z"/></svg>
+                <span id="current-user-name">کاربر</span>
+            </div>
+            <button class="theme-toggle" id="theme-toggle-btn" title="تغییر تم" aria-label="تغییر تم">
+                <!-- Moon Icon -->
+                <svg class="svg-icon" id="theme-icon" viewBox="0 0 384 512"><path d="M223.5 32C100 32 0 132.3 0 256S100 480 223.5 480c60.6 0 115.5-24.2 155.8-63.4c5-4.9 6.3-12.5 3.1-18.7s-10.1-9.7-17-8.5c-9.8 1.7-19.8 2.6-30.1 2.6c-96.9 0-175.5-78.8-175.5-176c0-65.8 36-123.1 89.3-153.3c6.1-3.5 9.2-10.5 7.7-17.3s-7.3-11.9-14.3-12.5c-6.3-.5-12.6-.8-19-.8z"/></svg>
+            </button>
+            <button class="theme-toggle" id="logout-btn" title="خروج" aria-label="خروج">
+                <!-- Logout Icon -->
+                <svg class="svg-icon" viewBox="0 0 512 512"><path d="M377.9 105.9L500.7 228.7c7.2 7.2 11.3 17.1 11.3 27.3s-4.1 20.1-11.3 27.3L377.9 406.1c-6.4 6.4-15 9.9-24 9.9c-18.7 0-33.9-15.2-33.9-33.9l0-62.1-128 0c-17.7 0-32-14.3-32-32l0-64c0-17.7 14.3-32 32-32l128 0 0-62.1c0-18.7 15.2-33.9 33.9-33.9c9 0 17.6 3.6 24 9.9zM160 96L96 96c-17.7 0-32 14.3-32 32l0 256c0 17.7 14.3 32 32 32l64 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-64 0c-53 0-96-43-96-96L0 128C0 75 43 32 96 32l64 0c17.7 0 32 14.3 32 32s-14.3 32-32 32z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- ═══ View: Home ═══ -->
+    <main id="view-home" class="main-content active">
+        <div class="dashboard-stats-wrapper">
+            <div class="big-stat-card" onclick="filterFromStat('all')" role="button" tabindex="0">
+                <div class="big-stat-text">
+                    <span>کل مشتریان</span>
+                    <h3 id="stat-total">0</h3>
+                </div>
+                <div class="big-stat-icon">
+                    <!-- Users Icon -->
+                    <svg class="svg-icon" viewBox="0 0 640 512"><path d="M144 0a80 80 0 1 1 0 160A80 80 0 1 1 144 0zM512 0a80 80 0 1 1 0 160A80 80 0 1 1 512 0zM0 298.7C0 239.8 47.8 192 106.7 192h42.7c15.9 0 31 3.5 44.6 9.7c-1.3 7.2-1.9 14.7-1.9 22.3c0 38.2 16.8 72.5 43.3 96c-.2 0-.4 0-.7 0H21.3C9.6 320 0 310.4 0 298.7zM405.3 320c-.2 0-.4 0-.7 0c26.6-23.5 43.3-57.8 43.3-96c0-7.6-.7-15-1.9-22.3c13.6-6.3 28.7-9.7 44.6-9.7h42.7C592.2 192 640 239.8 640 298.7c0 11.8-9.6 21.3-21.3 21.3H405.3zM224 224a96 96 0 1 1 192 0 96 96 0 1 1 -192 0zM128 485.3C128 411.7 187.7 352 261.3 352H378.7C452.3 352 512 411.7 512 485.3c0 14.7-11.9 26.7-26.7 26.7H154.7c-14.7 0-26.7-11.9-26.7-26.7z"/></svg>
                 </div>
             </div>
-            <div class="header-actions">
-                <div class="user-badge" title="کاربر جاری">
-                    <i class="fas fa-user-circle"></i> <span id="current-user-name">کاربر</span>
+            <div class="small-stats-grid">
+                <div class="small-stat-card" onclick="filterFromStat('issued')">
+                    <div class="small-stat-icon bg-green">
+                        <svg class="svg-icon" viewBox="0 0 448 512"><path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"/></svg>
+                    </div>
+                    <div class="small-stat-info"><h4 id="stat-issued">0</h4><span>صادر شده</span></div>
                 </div>
-                <button class="theme-toggle" id="theme-toggle-btn"><i class="fas fa-moon" id="theme-icon"></i></button>
-                <button class="theme-toggle" id="logout-btn" title="خروج"><i class="fas fa-right-from-bracket"></i></button>
+                <div class="small-stat-card" onclick="filterFromStat('rejected')">
+                    <div class="small-stat-icon bg-red">
+                        <svg class="svg-icon" viewBox="0 0 384 512"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/></svg>
+                    </div>
+                    <div class="small-stat-info"><h4 id="stat-rejected">0</h4><span>رد درخواست</span></div>
+                </div>
+                <div class="small-stat-card" onclick="filterFromStat('canceled')">
+                    <div class="small-stat-icon bg-gray">
+                        <svg class="svg-icon" viewBox="0 0 512 512"><path d="M367.2 412.5L99.5 144.8C77.1 176.1 64 214.5 64 256c0 106 86 192 192 192c41.5 0 79.9-13.1 111.2-35.5zm45.3-45.3C434.9 335.9 448 297.5 448 256c0-106-86-192-192-192c-41.5 0-79.9 13.1-111.2 35.5L412.5 367.2zM0 256a256 256 0 1 1 512 0A256 256 0 1 1 0 256z"/></svg>
+                    </div>
+                    <div class="small-stat-info"><h4 id="stat-canceled">0</h4><span>کنسل شده</span></div>
+                </div>
+                <div class="small-stat-card" onclick="filterFromStat('processing')">
+                    <div class="small-stat-icon bg-gold">
+                        <svg class="svg-icon" viewBox="0 0 512 512"><path d="M304 48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zm0 416a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM48 304a48 48 0 1 0 0-96 48 48 0 1 0 0 96zm464-48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM142.9 437A48 48 0 1 0 75 369.1 48 48 0 1 0 142.9 437zm0-294.2A48 48 0 1 0 75 75a48 48 0 1 0 67.9 67.9zM369.1 437A48 48 0 1 0 437 369.1 48 48 0 1 0 369.1 437z"/></svg>
+                    </div>
+                    <div class="small-stat-info"><h4 id="stat-process">0</h4><span>در حال بررسی</span></div>
+                </div>
+                <div class="small-stat-card" onclick="filterFromStat('unknown')">
+                    <div class="small-stat-icon bg-blue">
+                        <svg class="svg-icon" viewBox="0 0 320 512"><path d="M80 160c0-35.3 28.7-64 64-64h32c35.3 0 64 28.7 64 64v3.6c0 21.8-11.1 42.1-29.4 53.8l-42.2 27.1c-25.2 16.2-40.4 44.1-40.4 74V320c0 17.7 14.3 32 32 32s32-14.3 32-32v-1.4c0-8.2 4.2-15.8 11-20.2l42.2-27.1c36.6-23.6 58.7-64.1 58.7-107.5V160c0-70.7-57.3-128-128-128H144C73.3 32 16 89.3 16 160c0 17.7 14.3 32 32 32s32-14.3 32-32zm80 320a40 40 0 1 0 0-80 40 40 0 1 0 0 80z"/></svg>
+                    </div>
+                    <div class="small-stat-info"><h4 id="stat-unknown">0</h4><span>نامعلوم</span></div>
+                </div>
+                <div class="small-stat-card" onclick="filterFromStat('reapply')">
+                    <div class="small-stat-icon bg-maroon">
+                        <svg class="svg-icon" viewBox="0 0 512 512"><path d="M463.5 224H472c13.3 0 24-10.7 24-24V72c0-9.7-5.8-18.5-14.8-22.2s-19.3-1.7-26.2 5.2L413.4 96.6c-87.6-86.5-228.7-86.2-315.8 1c-87.5 87.5-87.5 229.3 0 316.8s229.3 87.5 316.8 0c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0c-62.5 62.5-163.8 62.5-226.3 0s-62.5-163.8 0-226.3c62.2-62.2 162.7-62.5 225.3-1L327 183c-6.9 6.9-8.9 17.2-5.2 26.2s12.5 14.8 22.2 14.8H463.5z"/></svg>
+                    </div>
+                    <div class="small-stat-info"><h4 id="stat-reapply">0</h4><span>درخواست مجدد</span></div>
+                </div>
             </div>
-        </header>
+        </div>
 
-        <!-- View: Home -->
-        <main id="view-home" class="main-content active">
-            <div class="stats-row">
-                <div class="stat-card" onclick="filterFromStat('all')"><div class="stat-icon blue"><i class="fas fa-users"></i></div><div class="stat-body"><h4 id="stat-total">0</h4><span>کل مشتریان</span></div></div>
-                <div class="stat-card" onclick="filterFromStat('issued')"><div class="stat-icon green"><i class="fas fa-check-circle"></i></div><div class="stat-body"><h4 id="stat-issued">0</h4><span>صادر شده</span></div></div>
-                <div class="stat-card" onclick="filterFromStat('processing')"><div class="stat-icon gold"><i class="fas fa-spinner"></i></div><div class="stat-body"><h4 id="stat-process">0</h4><span>در حال بررسی</span></div></div>
-                <div class="stat-card" onclick="filterFromStat('rejected')"><div class="stat-icon red"><i class="fas fa-times-circle"></i></div><div class="stat-body"><h4 id="stat-rejected">0</h4><span>رد شده</span></div></div>
-                <div class="stat-card" onclick="filterFromStat('canceled')"><div class="stat-icon gray"><i class="fas fa-ban"></i></div><div class="stat-body"><h4 id="stat-canceled">0</h4><span>کنسل شده</span></div></div>
+        <div class="section-title" id="secret-trigger" style="cursor:pointer; user-select:none;" title="دسترسی مدیریت (۷ بار کلیک)">
+            <svg class="svg-icon" viewBox="0 0 512 512"><path d="M0 96C0 60.7 28.7 32 64 32H448c35.3 0 64 28.7 64 64V416c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64V96zm64 64V416H448V160H64zm96 64a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zm128 0a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zm-128 96a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zm128 0a32 32 0 1 1 64 0 32 32 0 1 1 -64 0z"/></svg> دسترسی سریع
+        </div>
+        <div class="qa-grid">
+            <div class="qa-card" onclick="switchTab('customers')">
+                <div class="qa-ic blue"><svg class="svg-icon" viewBox="0 0 640 512"><path d="M144 0a80 80 0 1 1 0 160A80 80 0 1 1 144 0zM512 0a80 80 0 1 1 0 160A80 80 0 1 1 512 0zM0 298.7C0 239.8 47.8 192 106.7 192h42.7c15.9 0 31 3.5 44.6 9.7c-1.3 7.2-1.9 14.7-1.9 22.3c0 38.2 16.8 72.5 43.3 96c-.2 0-.4 0-.7 0H21.3C9.6 320 0 310.4 0 298.7zM405.3 320c-.2 0-.4 0-.7 0c26.6-23.5 43.3-57.8 43.3-96c0-7.6-.7-15-1.9-22.3c13.6-6.3 28.7-9.7 44.6-9.7h42.7C592.2 192 640 239.8 640 298.7c0 11.8-9.6 21.3-21.3 21.3H405.3zM224 224a96 96 0 1 1 192 0 96 96 0 1 1 -192 0zM128 485.3C128 411.7 187.7 352 261.3 352H378.7C452.3 352 512 411.7 512 485.3c0 14.7-11.9 26.7-26.7 26.7H154.7c-14.7 0-26.7-11.9-26.7-26.7z"/></svg></div>
+                <span>مشتریان</span>
             </div>
+            <div class="qa-card" onclick="openEditModal()">
+                <div class="qa-ic maroon"><svg class="svg-icon" viewBox="0 0 640 512"><path d="M96 128a128 128 0 1 1 256 0A128 128 0 1 1 96 128zM0 482.3C0 383.8 79.8 304 178.3 304h91.4C368.2 304 448 383.8 448 482.3c0 16.4-13.3 29.7-29.7 29.7H29.7C13.3 512 0 498.7 0 482.3zM504 312V248H440c-13.3 0-24-10.7-24-24s10.7-24 24-24h64V136c0-13.3 10.7-24 24-24s24 10.7 24 24v64h64c13.3 0 24 10.7 24 24s-10.7 24-24 24H552v64c0 13.3-10.7 24-24 24s-24-10.7-24-24z"/></svg></div>
+                <span>ثبت مشتری</span>
+            </div>
+            <div class="qa-card" onclick="filterFromStat('issued')">
+                <div class="qa-ic green"><svg class="svg-icon" viewBox="0 0 576 512"><path d="M0 64C0 28.7 28.7 0 64 0H352c35.3 0 64 28.7 64 64V448c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64V64zM160 352a32 32 0 1 0 0-64 32 32 0 1 0 0 64zM96 160a32 32 0 1 0 64 0 32 32 0 1 0 -64 0zm128 0a32 32 0 1 0 64 0 32 32 0 1 0 -64 0zm128 0a32 32 0 1 0 64 0 32 32 0 1 0 -64 0zm-128 96a32 32 0 1 0 64 0 32 32 0 1 0 -64 0zm0 96a32 32 0 1 0 64 0 32 32 0 1 0 -64 0zm128-96a32 32 0 1 0 64 0 32 32 0 1 0 -64 0zm0 96a32 32 0 1 0 64 0 32 32 0 1 0 -64 0zm192 96c-35.3 0-64-28.7-64-64V320h-48c-17.7 0-32-14.3-32-32V224c0-17.7 14.3-32 32-32h48V64c0-35.3 28.7-64 64-64h80c35.3 0 64 28.7 64 64V448c0 35.3-28.7 64-64 64H544zm-32-288h48v288h-48V256zM64 448h32v32H64v-32zm0-384h32v32H64V64z"/></svg></div>
+                <span>پرونده‌های ویزه</span>
+            </div>
+            <div class="qa-card" onclick="switchTab('finance')">
+                <div class="qa-ic gold"><svg class="svg-icon" viewBox="0 0 576 512"><path d="M64 64C28.7 64 0 92.7 0 128V384c0 35.3 28.7 64 64 64H512c35.3 0 64-28.7 64-64V128c0-35.3-28.7-64-64-64H64zm64 320H64V320c35.3 0 64 28.7 64 64zM64 192V128h64c0 35.3-28.7 64-64 64zM448 384c0-35.3 28.7-64 64-64v64H448zm64-192c-35.3 0-64-28.7-64-64h64v64zM288 160a96 96 0 1 1 0 192 96 96 0 1 1 0-192z"/></svg></div>
+                <span>امور مالی</span>
+            </div>
+            <div class="qa-card" onclick="filterFromStat('all')">
+                <div class="qa-ic maroon"><svg class="svg-icon" viewBox="0 0 384 512"><path d="M64 0C28.7 0 0 28.7 0 64V448c0 35.3 28.7 64 64 64H320c35.3 0 64-28.7 64-64V160H256c-17.7 0-32-14.3-32-32V0H64zM256 0V128H384L256 0zM64 256a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zm152 32c-13.3 0-24-10.7-24-24s10.7-24 24-24h72c13.3 0 24 10.7 24 24s-10.7 24-24 24H216zm-32 96c0-13.3 10.7-24 24-24h72c13.3 0 24 10.7 24 24s-10.7 24-24 24H216c-13.3 0-24-10.7-24-24zm-56-64a32 32 0 1 1 0 64 32 32 0 1 1 0-64z"/></svg></div>
+                <span>قراردادها</span>
+            </div>
+            <div class="qa-card" onclick="switchTab('followup')">
+                <div class="qa-ic blue"><svg class="svg-icon" viewBox="0 0 512 512"><path d="M256 0a256 256 0 1 1 0 512A256 256 0 1 1 256 0zM232 120V256c0 8 4 15.5 10.7 20l96 64c11 7.4 25.9 4.4 33.3-6.7s4.4-25.9-6.7-33.3L280 243.2V120c0-13.3-10.7-24-24-24s-24 10.7-24 24z"/></svg></div>
+                <span>پیگیری‌ها</span>
+            </div>
+            <div class="qa-card" onclick="switchTab('whatsapp')">
+                <div class="qa-ic whatsapp"><svg class="svg-icon" viewBox="0 0 448 512"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg></div>
+                <span>ارتباط واتساپ</span>
+            </div>
+            <div class="qa-card" onclick="switchTab('reports')">
+                <div class="qa-ic gold"><svg class="svg-icon" viewBox="0 0 512 512"><path d="M32 32c17.7 0 32 14.3 32 32V400c0 8.8 7.2 16 16 16H480c17.7 0 32 14.3 32 32s-14.3 32-32 32H80c-44.2 0-80-35.8-80-80V64C0 46.3 14.3 32 32 32zm96 96c0-17.7 14.3-32 32-32l192 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-192 0c-17.7 0-32-14.3-32-32zm32 64H288c17.7 0 32 14.3 32 32s-14.3 32-32 32H160c-17.7 0-32-14.3-32-32s14.3-32 32-32zm0 96H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H160c-17.7 0-32-14.3-32-32s14.3-32 32-32z"/></svg></div>
+                <span>گزارش‌ها</span>
+            </div>
+            <div class="qa-card" onclick="switchTab('tools')">
+                <div class="qa-ic green"><svg class="svg-icon" viewBox="0 0 512 512"><path d="M331.8 224.1c28.3 5.2 54 19.5 73.7 39.9l62.8-62.8c3.8-3.8 6-8.9 6-14.2s-2.2-10.4-6-14.2l-62.8-62.8c-19.7 20.4-45.4 34.7-73.7 39.9L331.8 224.1zM112 32c-44.2 0-80 35.8-80 80s35.8 80 80 80c16.8 0 32.4-5.2 45.3-14l62.8 62.8c-3.8 3.8-6 8.9-6 14.2s2.2 10.4 6 14.2l62.8 62.8c19.7-20.4 45.4-34.7 73.7-39.9l-62.8-62.8c-3.8-3.8-8.9-6-14.2-6s-10.4 2.2-14.2 6l-62.8-62.8c8.8-12.9 14-28.5 14-45.3c0-44.2-35.8-80-80-80s-80 35.8-80 80c0 4.7 .4 9.4 1.2 14H112zm0 224c17.7 0 32 14.3 32 32s-14.3 32-32 32-32-14.3-32-32 14.3-32 32-32zm288 128c17.7 0 32 14.3 32 32s-14.3 32-32 32-32-14.3-32-32 14.3-32 32-32zm-192 0c17.7 0 32 14.3 32 32s-14.3 32-32 32-32-14.3-32-32 14.3-32 32-32z"/></svg></div>
+                <span>ابزارها</span>
+            </div>
+            <div class="qa-card" onclick="filterFromStat('canceled')">
+                <div class="qa-ic gray"><svg class="svg-icon" viewBox="0 0 512 512"><path d="M32 32H480c17.7 0 32 14.3 32 32V192c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32V64C0 46.3 14.3 32 32 32zm0 224H480c17.7 0 32 14.3 32 32V448c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32V288c0-17.7 14.3-32 32-32zM64 144a32 32 0 1 0 0-64 32 32 0 1 0 0 64zm0 224a32 32 0 1 0 0-64 32 32 0 1 0 0 64z"/></svg></div>
+                <span>بایگانی</span>
+            </div>
+        </div>
 
-            <div class="section-title" id="secret-trigger" style="cursor:pointer; user-select:none;" title="برای دسترسی ادمین ۷ بار کلیک کنید">
-                <i class="fas fa-th-large"></i> دسترسی سریع
+        <div class="mini-charts">
+            <div class="mini-chart-card">
+                <h4><svg class="svg-icon" viewBox="0 0 576 512"><path d="M304 240V16.6c0-9 7-16.6 16-16.6C443.7 0 544 100.3 544 224c0 9-7.6 16-16.6 16H304zM32 272C32 150.7 122.1 50.3 239 34.3c9.2-1.3 17 6.1 17 15.4V288L412.5 444.5c6.7 6.7 6.2 17.7-1.5 23.1C371.8 495.6 323.8 512 272 512C139.5 512 32 404.6 32 272zm526.4 16c9.3 0 16.6 7.8 15.4 17c-7.7 55.9-34.6 105.6-73.9 142.3c-6 5.6-15.4 5.2-21.2-.7L320 288H558.4z"/></svg> آمار کلی</h4>
+                <div class="chart-wrap"><canvas id="home-status-chart"></canvas></div>
             </div>
-            
-            <div class="qa-grid">
-                <div class="qa-card" onclick="switchTab('customers')"><div class="qa-ic blue"><i class="fas fa-users"></i></div><span>مشتریان</span></div>
-                <div class="qa-card" onclick="openEditModal()"><div class="qa-ic maroon"><i class="fas fa-user-plus"></i></div><span>ثبت مشتری</span></div>
-                <div class="qa-card" onclick="filterFromStat('issued')"><div class="qa-ic green"><i class="fas fa-passport"></i></div><span>پرونده‌های ویزه</span></div>
-                <div class="qa-card" onclick="switchTab('reports')"><div class="qa-ic gold"><i class="fas fa-money-bill-wave"></i></div><span>امور مالی</span></div>
-                <div class="qa-card" onclick="filterFromStat('all')"><div class="qa-ic maroon"><i class="fas fa-file-contract"></i></div><span>قراردادها</span></div>
-                <div class="qa-card" onclick="switchTab('reports')"><div class="qa-ic blue"><i class="fas fa-clock"></i></div><span>پیگیری‌ها</span></div>
-                <div class="qa-card" onclick="switchTab('tools'); setTimeout(() => document.getElementById('whatsapp-section').scrollIntoView({behavior:'smooth'}), 100)"><div class="qa-ic whatsapp"><i class="fab fa-whatsapp"></i></div><span>ارتباط واتساپ</span></div>
-                <div class="qa-card" onclick="switchTab('reports')"><div class="qa-ic gold"><i class="fas fa-chart-bar"></i></div><span>گزارش‌ها</span></div>
-                <div class="qa-card" onclick="switchTab('tools')"><div class="qa-ic green"><i class="fas fa-toolbox"></i></div><span>ابزارها</span></div>
-                <div class="qa-card" onclick="filterFromStat('canceled')"><div class="qa-ic gray"><i class="fas fa-box-archive"></i></div><span>بایگانی</span></div>
+            <div class="mini-chart-card">
+                <h4><svg class="svg-icon" viewBox="0 0 512 512"><path d="M64 64c0-17.7-14.3-32-32-32S0 46.3 0 64V400c0 44.2 35.8 80 80 80H480c17.7 0 32-14.3 32-32s-14.3-32-32-32H80c-8.8 0-16-7.2-16-16V64zm406.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L320 210.7l-57.4-57.4c-12.5-12.5-32.8-12.5-45.3 0l-112 112c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L240 221.3l57.4 57.4c12.5 12.5 32.8 12.5 45.3 0l128-128z"/></svg> خلاصه مالی (دالر)</h4>
+                <div class="chart-wrap"><canvas id="home-finance-chart"></canvas></div>
             </div>
+        </div>
+    </main>
 
-            <div class="mini-charts">
-                <div class="mini-chart-card"><h4><i class="fas fa-pie-chart"></i> آمار کلی</h4><div class="chart-wrap"><canvas id="home-status-chart"></canvas></div></div>
-                <div class="mini-chart-card"><h4><i class="fas fa-chart-simple"></i> خلاصه مالی (دالر)</h4><div class="chart-wrap"><canvas id="home-finance-chart"></canvas></div></div>
+    <!-- ═══ View: Customers ═══ -->
+    <main id="view-customers" class="main-content">
+        <div class="filter-bar">
+            <input type="search" id="search-input" placeholder="جستجو (نام، پاسپورت، قرارداد…)" oninput="onSearch()" autocomplete="off" spellcheck="false">
+            <select id="status-filter" class="filter-select" onchange="onSearch()">
+                <option value="all">همه وضعیت‌ها</option>
+                <option value="issued">صادر شده</option>
+                <option value="rejected">رد درخواست</option>
+                <option value="canceled">کنسل شده</option>
+                <option value="processing">در حال بررسی</option>
+                <option value="unknown">نامعلوم</option>
+                <option value="reapply">درخواست مجدد</option>
+            </select>
+            <select id="perpage-filter" class="filter-select" onchange="onPerPageChange()">
+                <option value="25">۲۵ در صفحه</option>
+                <option value="50">۵۰ در صفحه</option>
+                <option value="100">۱۰۰ در صفحه</option>
+                <option value="all">همه</option>
+            </select>
+            <button class="btn-export" onclick="openExportModal()">
+                <svg class="svg-icon" viewBox="0 0 384 512"><path d="M64 0C28.7 0 0 28.7 0 64V448c0 35.3 28.7 64 64 64H320c35.3 0 64-28.7 64-64V160H256c-17.7 0-32-14.3-32-32V0H64zM256 0V128H384L256 0zM155.7 250.2L192 302.1l36.3-51.9c7.6-10.9 22.6-13.5 33.4-5.9s13.5 22.6 5.9 33.4L221.3 344l46.4 66.2c7.6 10.9 5 25.8-5.9 33.4s-25.8 5-33.4-5.9L192 385.8l-36.3 51.9c-7.6 10.9-22.6 13.5-33.4 5.9s-13.5-22.6-5.9-33.4L162.7 344l-46.4-66.2c-7.6-10.9-5-25.8 5.9-33.4s25.8-5 33.4 5.9L192 302.1l36.3-51.9c7.6-10.9 22.6-13.5 33.4-5.9s13.5 22.6 5.9 33.4z"/></svg> خروجی اکسل
+            </button>
+        </div>
+        <div class="table-container">
+            <div class="table-responsive">
+                <table>
+                    <thead><tr>
+                        <th>نام</th><th>تخلص</th><th>پدر</th><th>مادر</th><th>لاتین</th>
+                        <th>تولد</th><th>سن</th><th>ولایت</th><th>تأهل</th><th>وظیفه</th>
+                        <th>پاسپورت</th><th>صدور</th><th>انقضا</th><th>تذکره</th><th>کد ادب</th>
+                        <th>تماس ۱</th><th>تماس ۲</th><th>ایمیل</th><th>آدرس</th>
+                        <th>کشور</th><th>دانشگاه</th><th>رشته</th><th>مقطع</th><th>سمستر</th><th>زبان</th>
+                        <th>قرارداد</th><th>نمبر بل</th><th>شروع</th><th>مدت/پایان</th>
+                        <th>کل مبلغ</th><th>پرداختی</th><th>باقی</th>
+                        <th>کارمند</th><th>وضعیت</th><th>آخرین تغییر</th><th>توضیحات</th>
+                        <th>پوشه اسناد</th><th>فیلد ۱</th><th>فیلد ۲</th><th>فیلد ۳</th><th>عملیات</th>
+                    </tr></thead>
+                    <tbody id="table-body"></tbody>
+                </table>
             </div>
-        </main>
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </main>
 
-        <!-- View: Customers -->
-        <main id="view-customers" class="main-content">
-            <div class="filter-bar">
-                <input type="search" id="search-input" placeholder="جستجو (نام، پاسپورت، قرارداد…)" oninput="onSearch()">
-                <select id="status-filter" class="filter-select" onchange="onSearch()">
-                    <option value="all">همه وضعیت‌ها</option>
-                    <option value="issued">صادر شده</option>
-                    <option value="processing">در حال بررسی</option>
-                    <option value="rejected">رد شده</option>
-                    <option value="canceled">کنسل شده</option>
+    <!-- ═══ View: Finance ═══ -->
+    <main id="view-finance" class="main-content">
+        <div class="report-section">
+            <h3><svg class="svg-icon" viewBox="0 0 576 512"><path d="M64 64C28.7 64 0 92.7 0 128V384c0 35.3 28.7 64 64 64H512c35.3 0 64-28.7 64-64V128c0-35.3-28.7-64-64-64H64zm64 320H64V320c35.3 0 64 28.7 64 64zM64 192V128h64c0 35.3-28.7 64-64 64zM448 384c0-35.3 28.7-64 64-64v64H448zm64-192c-35.3 0-64-28.7-64-64h64v64zM288 160a96 96 0 1 1 0 192 96 96 0 1 1 0-192z"/></svg> نمای کلی مالی</h3>
+            <div class="report-grid" id="finance-summary"></div>
+        </div>
+        <div class="report-section">
+            <h3><svg class="svg-icon" viewBox="0 0 448 512"><path d="M160 80c0-26.5 21.5-48 48-48h32c26.5 0 48 21.5 48 48V432c0 26.5-21.5 48-48 48H208c-26.5 0-48-21.5-48-48V80zM0 272c0-26.5 21.5-48 48-48H80c26.5 0 48 21.5 48 48V432c0 26.5-21.5 48-48 48H48c-26.5 0-48-21.5-48-48V272zM320 96h32c26.5 0 48 21.5 48 48V432c0 26.5-21.5 48-48 48H320c-26.5 0-48-21.5-48-48V144c0-26.5 21.5-48 48-48z"/></svg> نمودار مالی</h3>
+            <div class="chart-wrap-lg" style="max-width:100%; height:280px;"><canvas id="finance-chart"></canvas></div>
+        </div>
+        <div class="report-section">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:15px;">
+                <h3 style="margin:0; border:none; padding:0;"><svg class="svg-icon" viewBox="0 0 512 512"><path d="M40 48C26.7 48 16 58.7 16 72v48c0 13.3 10.7 24 24 24H88c13.3 0 24-10.7 24-24V72c0-13.3-10.7-24-24-24H40zM192 64c-17.7 0-32 14.3-32 32s14.3 32 32 32H480c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32H480c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32H480c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zM16 232v48c0 13.3 10.7 24 24 24H88c13.3 0 24-10.7 24-24V232c0-13.3-10.7-24-24-24H40c-13.3 0-24 10.7-24 24zM40 368c-13.3 0-24 10.7-24 24v48c0 13.3 10.7 24 24 24H88c13.3 0 24-10.7 24-24V392c0-13.3-10.7-24-24-24H40z"/></svg> لیست تراکنش‌ها</h3>
+                <button class="btn-primary green" onclick="openTransactionModal()"><svg class="svg-icon" viewBox="0 0 512 512"><path d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM232 344V280H168c-13.3 0-24-10.7-24-24s10.7-24 24-24h64V168c0-13.3 10.7-24 24-24s24 10.7 24 24v64h64c13.3 0 24 10.7 24 24s-10.7 24-24 24H280v64c0 13.3-10.7 24-24 24s-24-10.7-24-24z"/></svg> تراکنش جدید</button>
+            </div>
+            <div class="filter-bar" style="margin-bottom:10px;">
+                <select id="txn-filter-range" class="filter-select" onchange="renderTransactions()">
+                    <option value="all">همه زمان‌ها</option>
+                    <option value="today">امروز</option>
+                    <option value="week">هفته اخیر</option>
+                    <option value="month">ماه اخیر</option>
+                    <option value="year">سال اخیر</option>
                 </select>
-                <select id="perpage-filter" class="filter-select" onchange="onPerPageChange()">
-                    <option value="25">۲۵ در صفحه</option>
-                    <option value="50">۵۰ در صفحه</option>
-                    <option value="100">۱۰۰ در صفحه</option>
-                    <option value="all">همه</option>
+                <select id="txn-filter-type" class="filter-select" onchange="renderTransactions()">
+                    <option value="all">همه انواع</option>
+                    <option value="received">دریافت</option>
+                    <option value="paid">پرداخت</option>
+                    <option value="loan">قرض</option>
+                    <option value="remaining">باقی</option>
+                    <option value="balance">موجودی</option>
                 </select>
-                <button class="btn-export" onclick="openExportModal()"><i class="fas fa-file-excel"></i> خروجی اکسل</button>
             </div>
-
-            <div class="table-container">
-                <div class="table-responsive">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>نام</th><th>تخلص</th><th>پدر</th><th>مادر</th><th>لاتین</th>
-                                <th>تولد</th><th>سن</th><th>ولایت</th><th>تأهل</th><th>وظیفه</th>
-                                <th>پاسپورت</th><th>صدور</th><th>انقضا</th><th>تذکره</th><th>کد ادب</th>
-                                <th>تماس ۱</th><th>تماس ۲</th><th>ایمیل</th><th>آدرس</th>
-                                <th>کشور</th><th>دانشگاه</th><th>رشته</th><th>مقطع</th><th>سمستر</th><th>زبان</th>
-                                <th>قرارداد</th><th>نمبر بل</th>
-                                <th>شروع</th><th>مدت/پایان</th>
-                                <th>کل مبلغ</th><th>پرداختی</th><th>باقی</th>
-                                <th>کارمند</th><th>وضعیت</th><th>آخرین تغییر</th><th>توضیحات</th>
-                                <th>پوشه اسناد</th><th>فیلد ۱</th><th>فیلد ۲</th><th>فیلد ۳</th><th>عملیات</th>
-                            </tr>
-                        </thead>
-                        <tbody id="table-body"></tbody>
-                    </table>
-                </div>
-                <div class="pagination" id="pagination"></div>
-            </div>
-        </main>
-
-        <!-- View: Reports -->
-        <main id="view-reports" class="main-content">
-            <div class="report-section">
-                <h3><i class="fas fa-chart-pie"></i> گزارش کلی مالی (به تفکیک ارز)</h3>
-                <div class="report-grid" id="financial-breakdown">
-                    <!-- Dynamic -->
-                </div>
-            </div>
-            <div class="report-section" style="border-right: 4px solid var(--red);">
-                <h3 style="color:var(--red);"><i class="fas fa-exclamation-triangle"></i> هشدار زمان قرارداد (کمتر از ۱۰ روز)</h3>
-                <div class="table-responsive">
-                    <table style="min-width: 100%;">
-                        <thead><tr><th>نام</th><th>قرارداد</th><th>وضعیت زمانی</th></tr></thead>
-                        <tbody id="warning-body"></tbody>
-                    </table>
-                </div>
-            </div>
-            <div class="report-section"><h3><i class="fas fa-chart-bar"></i> توزیع وضعیت‌ها</h3><div class="chart-wrap-lg"><canvas id="report-status-chart"></canvas></div></div>
-        </main>
-
-        <!-- View: Tools -->
-        <main id="view-tools" class="main-content">
-            <div class="tools-grid">
-                <div class="tool-card">
-                    <h3><i class="fas fa-palette"></i> حالت نمایش</h3>
-                    <div class="theme-row">
-                        <button class="theme-btn" id="theme-btn-light"><i class="fas fa-sun"></i> روشن</button>
-                        <button class="theme-btn" id="theme-btn-dark"><i class="fas fa-moon"></i> تاریک</button>
-                    </div>
-                </div>
-
-                <div class="tool-card">
-                    <h3><i class="fas fa-calculator"></i> ماشین حساب</h3>
-                    <div class="calc-display" id="calc-screen">0</div>
-                    <div class="calc-keys">
-                        <button onclick="calcKey('7')">7</button><button onclick="calcKey('8')">8</button><button onclick="calcKey('9')">9</button><button class="op" onclick="calcKey('/')">÷</button>
-                        <button onclick="calcKey('4')">4</button><button onclick="calcKey('5')">5</button><button onclick="calcKey('6')">6</button><button class="op" onclick="calcKey('*')">×</button>
-                        <button onclick="calcKey('1')">1</button><button onclick="calcKey('2')">2</button><button onclick="calcKey('3')">3</button><button class="op" onclick="calcKey('-')">−</button>
-                        <button onclick="calcKey('0')">0</button><button onclick="calcKey('.')">.</button><button class="op" onclick="calcKey('+')">+</button><button class="back" onclick="calcKey('←')"><i class="fas fa-delete-left"></i></button>
-                        <button class="clear" onclick="calcKey('C')">پاک (C)</button><button class="op" onclick="calcKey('=')" style="grid-column: span 2;">=</button>
-                    </div>
-                </div>
-
-                <div class="tool-card">
-                    <h3><i class="fas fa-exchange-alt"></i> تبدیل اسعار</h3>
-                    <label>نرخ (۱ USD = ? AFN)</label>
-                    <input type="number" id="rate-input" min="1" step="0.01" value="70" oninput="onRateChange()">
-                    <label>مبلغ افغانی (AFN)</label>
-                    <input type="number" id="afn-input" placeholder="0" oninput="convertFromAFN()">
-                    <label>معادل دلاری (USD)</label>
-                    <input type="text" id="usd-output" readonly dir="ltr" style="background:var(--bg-soft); font-weight:bold; color:var(--green);">
-                    <hr>
-                    <label>مبلغ دلاری (USD)</label>
-                    <input type="number" id="usd-input" placeholder="0" oninput="convertFromUSD()">
-                    <label>معادل افغانی (AFN)</label>
-                    <input type="text" id="afn-output" readonly dir="ltr" style="background:var(--bg-soft); font-weight:bold; color:var(--blue);">
-                </div>
-
-                <div class="tool-card" id="whatsapp-section" style="grid-column: 1 / -1;">
-                    <h3><i class="fab fa-whatsapp" style="color:#25D366;"></i> پیام‌ساز هوشمند واتساپ (۵۲ پیام)</h3>
-                    <div class="wa-grid">
-                        <div class="form-group">
-                            <label>۱. انتخاب مشتری (یا شماره غیر مشتری)</label>
-                            <select id="wa-customer" onchange="onWaCustomerChange()">
-                                <option value="custom">-- شماره غیر مشتری --</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>۲. شماره تماس</label>
-                            <input type="text" id="wa-phone" placeholder="07xxxxxxxx" dir="ltr">
-                        </div>
-                        <div class="form-group" style="grid-column: 1 / -1;">
-                            <label>۳. انتخاب دسته‌بندی پیام</label>
-                            <select id="wa-category" onchange="populateWaMessages()">
-                                <option value="">-- انتخاب کنید --</option>
-                                <option value="cat1">دسته اول: خوش‌آمدگویی و ارتباط اولیه</option>
-                                <option value="cat2">دسته دوم: ثبت‌نام و تشکیل پرونده</option>
-                                <option value="cat3">دسته سوم: مدارک و اسناد</option>
-                                <option value="cat4">دسته چهارم: دانشگاه و پذیرش تحصیلی</option>
-                                <option value="cat5">دسته پنجم: ویزا و سفارت</option>
-                                <option value="cat6">دسته ششم: امور مالی و قرارداد</option>
-                                <option value="cat7">دسته هفتم: پیگیری و پشتیبانی مشتریان</option>
-                                <option value="cat8">دسته هشتم: پایان خدمات و ارتباط پس از ارائه خدمات</option>
-                            </select>
-                        </div>
-                        <div class="form-group" style="grid-column: 1 / -1;">
-                            <label>۴. انتخاب پیام</label>
-                            <select id="wa-template" onchange="generateWaMessage()">
-                                <option value="">-- ابتدا دسته را انتخاب کنید --</option>
-                            </select>
-                        </div>
-                    </div>
-                    <label style="margin-top:10px;">پیش‌نمایش پیام:</label>
-                    <textarea id="wa-preview" class="wa-msg-box" readonly rows="10" dir="rtl"></textarea>
-                    <div class="row" style="margin-top:10px;">
-                        <button class="btn-primary green" onclick="copyWaMessage()"><i class="fas fa-copy"></i> کپی متن</button>
-                        <button class="btn-primary" onclick="sendWaMessage()" style="background:#25D366;"><i class="fab fa-whatsapp"></i> ارسال در واتساپ</button>
-                    </div>
-                </div>
-
-                <div class="tool-card" style="grid-column: 1 / -1;">
-                    <h3><i class="fas fa-database"></i> مدیریت داده‌ها</h3>
-                    <div class="row" style="flex-wrap:wrap;">
-                        <button class="btn-primary green" onclick="backupJSON()"><i class="fas fa-download"></i> پشتیبان (JSON)</button>
-                        <button class="btn-primary" onclick="triggerRestore()"><i class="fas fa-upload"></i> بازیابی</button>
-                        <button class="btn-primary green" onclick="triggerImportExcel()"><i class="fas fa-file-import"></i> ورود از اکسل</button>
-                        <button class="btn-primary red" onclick="confirmClearAll()"><i class="fas fa-trash"></i> حذف همه</button>
-                    </div>
-                    <input type="file" id="restore-input" accept=".json" style="display:none;" onchange="restoreJSON(event)">
-                    <input type="file" id="import-input" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importExcel(event)">
-                </div>
-            </div>
-        </main>
-
-        <nav class="bottom-nav">
-            <div class="nav-item" onclick="switchTab('tools')" id="nav-tools"><i class="fas fa-bars"></i> بیشتر</div>
-            <div class="nav-item" onclick="switchTab('customers')" id="nav-customers"><i class="fas fa-users"></i> مشتریان</div>
-            <div class="nav-item add-btn" onclick="openEditModal()"><i class="fas fa-plus-circle"></i></div>
-            <div class="nav-item" onclick="switchTab('reports')" id="nav-reports"><i class="fas fa-chart-bar"></i> گزارش</div>
-            <div class="nav-item active" onclick="switchTab('home')" id="nav-home"><i class="fas fa-home"></i> خانه</div>
-        </nav>
-    </div>
-
-    <!-- ═══ EDIT CUSTOMER MODAL ═══ -->
-    <div class="modal-overlay" id="edit-modal">
-        <div class="modal-content">
-            <div class="modal-header"><h3 id="edit-modal-title">ثبت مشتری جدید</h3><button class="close-btn" onclick="closeModal('edit-modal')"><i class="fas fa-times"></i></button></div>
-            <div class="modal-body">
-                <input type="hidden" id="edit-id">
-                <div class="form-tabs">
-                    <button type="button" class="form-tab active" data-tab="personal">شخصی</button>
-                    <button type="button" class="form-tab" data-tab="docs">مدارک و تماس</button>
-                    <button type="button" class="form-tab" data-tab="edu">تحصیلی</button>
-                    <button type="button" class="form-tab" data-tab="finance">مالی و قرارداد</button>
-                    <button type="button" class="form-tab" data-tab="status">وضعیت و اختصاصی</button>
-                </div>
-                
-                <div class="tab-pane active" id="tab-personal">
-                    <div class="form-grid">
-                        <div class="form-group"><label>نام <span class="req">*</span></label><input type="text" id="e-name"><div class="form-error" id="err-name"></div></div>
-                        <div class="form-group"><label>تخلص <span class="req">*</span></label><input type="text" id="e-lastName"><div class="form-error" id="err-lastName"></div></div>
-                        <div class="form-group"><label>نام لاتین</label><input type="text" id="e-latinName" dir="ltr"></div>
-                        <div class="form-group"><label>نام پدر</label><input type="text" id="e-father"></div>
-                        <div class="form-group"><label>نام مادر</label><input type="text" id="e-mother"></div>
-                        <div class="form-group"><label>تاریخ تولد</label><input type="date" id="e-dateOfBirth" dir="ltr" onchange="updateAgeDisplay()"></div>
-                        <div class="form-group"><label>سن</label><input type="text" id="e-age-display" readonly style="background:var(--bg-soft);"></div>
-                        <div class="form-group"><label>ولایت / شهر</label><input type="text" id="e-province"></div>
-                        <div class="form-group"><label>وضعیت تأهل</label><select id="e-maritalStatus"><option value="">—</option><option>مجرد</option><option>متأهل</option><option>مطلق</option><option>بیوه</option></select></div>
-                        <div class="form-group"><label>وضعیت وظیفه</label><select id="e-militaryStatus"><option value="">—</option><option>انجام شده</option><option>معاف</option><option>مشمول</option><option>در حال خدمت</option></select></div>
-                    </div>
-                </div>
-                
-                <div class="tab-pane" id="tab-docs">
-                    <div class="form-grid">
-                        <div class="form-group"><label>شماره پاسپورت</label><input type="text" id="e-passport" dir="ltr"><div class="form-error" id="err-passport"></div></div>
-                        <div class="form-group"><label>تاریخ صدور پاسپورت</label><input type="date" id="e-passportIssueDate" dir="ltr"></div>
-                        <div class="form-group"><label>تاریخ انقضای پاسپورت</label><input type="date" id="e-passportExpiryDate" dir="ltr"></div>
-                        <div class="form-group"><label>شماره تذکره</label><input type="text" id="e-tazkira" dir="ltr"><div class="form-error" id="err-tazkira"></div></div>
-                        <div class="form-group"><label>کد ادب</label><input type="text" id="e-codeAdab" dir="ltr"></div>
-                        <div class="form-group"><label>تماس ۱</label><input type="tel" id="e-phone" dir="ltr"><div class="form-error" id="err-phone"></div></div>
-                        <div class="form-group"><label>تماس ۲</label><input type="tel" id="e-phone2" dir="ltr"></div>
-                        <div class="form-group"><label>ایمیل</label><input type="email" id="e-email" dir="ltr"></div>
-                        <div class="form-group full"><label>آدرس دقیق</label><textarea id="e-address" rows="2"></textarea></div>
-                    </div>
-                </div>
-                
-                <div class="tab-pane" id="tab-edu">
-                    <div class="form-grid">
-                        <div class="form-group"><label>کشور مقصد</label><input type="text" id="e-country" list="country-list"><datalist id="country-list"><option value="ترکیه"><option value="روسیه"><option value="هند"><option value="پاکستان"><option value="ایران"><option value="آلمان"><option value="کانادا"></datalist></div>
-                        <div class="form-group"><label>دانشگاه</label><input type="text" id="e-university"></div>
-                        <div class="form-group"><label>رشته تحصیلی</label><input type="text" id="e-major"></div>
-                        <div class="form-group"><label>مقطع</label><select id="e-degree"><option value="">—</option><option>بکلوریا</option><option>لیسانس</option><option>ماستری</option><option>دکترا</option></select></div>
-                        <div class="form-group"><label>سمستر / سال</label><input type="text" id="e-semester"></div>
-                        <div class="form-group"><label>مدرک زبان</label><input type="text" id="e-languageCert" placeholder="IELTS 6.5 …"></div>
-                    </div>
-                </div>
-                
-                <div class="tab-pane" id="tab-finance">
-                    <div class="form-grid">
-                        <div class="form-group"><label>شماره قرارداد</label><input type="text" id="e-contractNo" dir="ltr"></div>
-                        <div class="form-group"><label>نمبر بل</label><input type="text" id="e-billNo" dir="ltr"></div>
-                        <div class="form-group"><label>تاریخ شروع</label><input type="date" id="e-startDate" dir="ltr"></div>
-                        <div class="form-group"><label>مدت (روز)</label><input type="number" id="e-duration" min="1" value="60"><div class="form-error" id="err-duration"></div></div>
-                        <div class="form-group"><label>واحد پول</label><select id="e-currency"><option value="$">دالر ($)</option><option value="AFN">افغانی (AFN)</option><option value="€">یورو (€)</option></select></div>
-                        <div class="form-group"><label>مبلغ کل <span class="req">*</span></label><input type="number" id="e-total" min="0" step="0.01"><div class="form-error" id="err-total"></div></div>
-                        <div class="form-group"><label>پرداختی <span class="req">*</span></label><input type="number" id="e-paid" min="0" step="0.01"><div class="form-error" id="err-paid"></div></div>
-                        <div class="form-group"><label>کارمند مسئول</label><input type="text" id="e-assignedEmployee"></div>
-                    </div>
-                </div>
-                
-                <div class="tab-pane" id="tab-status">
-                    <div class="form-grid">
-                        <div class="form-group"><label>وضعیت</label><select id="e-status"><option value="issued">صادر شده</option><option value="processing" selected>در حال بررسی</option><option value="rejected">رد شده</option><option value="canceled">کنسلی</option></select></div>
-                        <div class="form-group"><label>آخرین تغییر وضعیت</label><input type="date" id="e-lastStatusUpdate" dir="ltr"></div>
-                        <div class="form-group full"><label>توضیحات پرونده</label><textarea id="e-notes" rows="3"></textarea></div>
-                        <div class="form-group" style="grid-column: 1 / -1;"><hr style="border:none; border-top:1px dashed var(--border-color); margin:10px 0;"></div>
-                        <div class="form-group"><label><i class="fas fa-folder" style="color:var(--gold)"></i> نام پوشه اسناد</label><input type="text" id="e-folderName"></div>
-                        <div class="form-group"><label><i class="fas fa-phone" style="color:var(--blue)"></i> فیلد ۱ (تماس دوم)</label><input type="text" id="e-customField1"></div>
-                        <div class="form-group"><label><i class="fas fa-file" style="color:var(--green)"></i> فیلد ۲ (تعداد اسناد)</label><input type="text" id="e-customField2"></div>
-                        <div class="form-group"><label><i class="fas fa-info-circle" style="color:var(--red)"></i> فیلد ۳ (سایر)</label><input type="text" id="e-customField3"></div>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button class="btn-primary gray" onclick="closeModal('edit-modal')">انصراف</button>
-                <button class="btn-primary" onclick="saveCustomer()"><i class="fas fa-save"></i> ذخیره</button>
+            <div class="table-responsive" style="max-height:500px;">
+                <table style="min-width:100%;">
+                    <thead><tr>
+                        <th>تاریخ</th><th>ساعت</th><th>نوع</th><th>مقدار</th>
+                        <th>مشتری</th><th>گیرنده/دهنده</th><th>توضیحات</th><th>عملیات</th>
+                    </tr></thead>
+                    <tbody id="transaction-list-body"></tbody>
+                </table>
             </div>
         </div>
-    </div>
+    </main>
 
-    <!-- ═══ SECRET ADMIN PANEL MODAL ═══ -->
-    <div class="modal-overlay" id="admin-modal">
-        <div class="modal-content" style="max-width:800px;">
-            <div class="modal-header" style="background:#111;">
-                <h3><i class="fas fa-user-shield" style="color:var(--gold)"></i> پنل مخفی مدیریت کاربران</h3>
-                <button class="close-btn" onclick="closeModal('admin-modal')"><i class="fas fa-times"></i></button>
+    <!-- ═══ View: Reports ═══ -->
+    <main id="view-reports" class="main-content">
+        <div class="report-section">
+            <h3><svg class="svg-icon" viewBox="0 0 576 512"><path d="M304 240V16.6c0-9 7-16.6 16-16.6C443.7 0 544 100.3 544 224c0 9-7.6 16-16.6 16H304zM32 272C32 150.7 122.1 50.3 239 34.3c9.2-1.3 17 6.1 17 15.4V288L412.5 444.5c6.7 6.7 6.2 17.7-1.5 23.1C371.8 495.6 323.8 512 272 512C139.5 512 32 404.6 32 272zm526.4 16c9.3 0 16.6 7.8 15.4 17c-7.7 55.9-34.6 105.6-73.9 142.3c-6 5.6-15.4 5.2-21.2-.7L320 288H558.4z"/></svg> گزارش کلی مالی</h3>
+            <div class="report-grid" id="financial-breakdown"></div>
+        </div>
+        <div class="report-section" style="border-right: 4px solid var(--red);">
+            <h3 style="color:var(--red);"><svg class="svg-icon" viewBox="0 0 512 512"><path d="M256 32c14.2 0 27.3 7.5 34.5 19.8l216 368c7.3 12.4 7.3 27.7 .2 40.1S486.3 480 472 480H40c-14.3 0-27.6-7.7-34.7-20.1s-7-27.8 .2-40.1l216-368C228.7 39.5 241.8 32 256 32zm0 128c-13.3 0-24 10.7-24 24V296c0 13.3 10.7 24 24 24s24-10.7 24-24V184c0-13.3-10.7-24-24-24zm32 224a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z"/></svg> هشدار زمان قرارداد (کمتر از ۱۰ روز)</h3>
+            <div class="table-responsive">
+                <table style="min-width:100%;"><thead><tr><th>نام</th><th>قرارداد</th><th>وضعیت زمانی</th></tr></thead><tbody id="warning-body"></tbody></table>
             </div>
-            <div class="modal-body">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-                    <h4 style="color:var(--maroon);">لیست کاربران سیستم</h4>
-                    <button class="btn-primary green" onclick="openAddUserForm()"><i class="fas fa-plus"></i> کاربر جدید</button>
-                </div>
-                
-                <div id="user-form-box" style="display:none; background:var(--bg-soft); padding:15px; border-radius:8px; margin-bottom:15px; border:1px solid var(--border-color);">
-                    <h5 id="user-form-title" style="margin-bottom:10px; color:var(--maroon);">افزودن کاربر</h5>
-                    <input type="hidden" id="admin-user-uid">
-                    <div class="form-grid">
-                        <div class="form-group"><label>نام و تخلص</label><input type="text" id="admin-user-name"></div>
-                        <div class="form-group"><label>ایمیل</label><input type="email" id="admin-user-email" dir="ltr"></div>
-                        <div class="form-group" id="pwd-group"><label>رمز عبور</label><input type="password" id="admin-user-password" dir="ltr"></div>
-                    </div>
-                    <div style="margin-top:10px; display:flex; gap:10px;">
-                        <button class="btn-primary" onclick="saveUser()"><i class="fas fa-save"></i> ذخیره کاربر</button>
-                        <button class="btn-primary gray" onclick="document.getElementById('user-form-box').style.display='none'">انصراف</button>
-                    </div>
-                </div>
+        </div>
+        <div class="report-section">
+            <h3><svg class="svg-icon" viewBox="0 0 512 512"><path d="M32 32c17.7 0 32 14.3 32 32V400c0 8.8 7.2 16 16 16H480c17.7 0 32 14.3 32 32s-14.3 32-32 32H80c-44.2 0-80-35.8-80-80V64C0 46.3 14.3 32 32 32zm96 96c0-17.7 14.3-32 32-32l192 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-192 0c-17.7 0-32-14.3-32-32zm32 64H288c17.7 0 32 14.3 32 32s-14.3 32-32 32H160c-17.7 0-32-14.3-32-32s14.3-32 32-32zm0 96H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H160c-17.7 0-32-14.3-32-32s14.3-32 32-32z"/></svg> توزیع وضعیت‌ها</h3>
+            <div class="chart-wrap-lg"><canvas id="report-status-chart"></canvas></div>
+        </div>
+    </main>
 
-                <div class="table-responsive">
-                    <table style="min-width: 100%;">
-                        <thead><tr><th>نام</th><th>ایمیل</th><th>تاریخ ایجاد</th><th>عملیات</th></tr></thead>
-                        <tbody id="admin-users-body"></tbody>
-                    </table>
+    <!-- ═══ View: Follow-up ═══ -->
+    <main id="view-followup" class="main-content">
+        <div class="report-section">
+            <h3><svg class="svg-icon" viewBox="0 0 448 512"><path d="M224 0c-17.7 0-32 14.3-32 32V51.2C119 66 64 130.6 64 208v25.4c0 45.4-15.5 89.5-43.8 124.9L5.3 377c-5.8 7.2-6.9 17.1-2.9 25.4S14.8 416 24 416H424c9.2 0 17.6-5.3 21.6-13.6s2.9-18.2-2.9-25.4l-14.9-18.6C399.5 322.9 384 278.8 384 233.4V208c0-77.4-55-142-128-156.8V32c0-17.7-14.3-32-32-32zm0 96c61.9 0 112 50.1 112 112v25.4c0 47.9 13.9 94.6 39.7 134.6H72.3C98.1 328 112 281.3 112 233.4V208c0-61.9 50.1-112 112-112zm64 352H224 160c0 17.7 14.3 32 32 32s32-14.3 32-32z"/></svg> مشتریان نیازمند پیگیری (بیش از ۷ روز)</h3>
+            <div class="table-responsive">
+                <table style="min-width:100%;">
+                    <thead><tr><th>نام</th><th>وضعیت</th><th>آخرین تغییر</th><th>روزهای گذشته</th><th>عملیات</th></tr></thead>
+                    <tbody id="followup-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- ═══ View: WhatsApp ═══ -->
+    <main id="view-whatsapp" class="main-content">
+        <div class="section-title"><svg class="svg-icon" style="color:#25D366;" viewBox="0 0 448 512"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg> ارتباط با ما</div>
+        <div class="wa-section-grid">
+            <div class="tool-card" style="text-align:center;">
+                <h3><svg class="svg-icon" viewBox="0 0 448 512"><path d="M0 80C0 53.5 21.5 32 48 32H208c26.5 0 48 21.5 48 48V240c0 26.5-21.5 48-48 48H48c-26.5 0-48-21.5-48-48V80zM48 80V240H208V80H48zm336 48c-26.5 0-48 21.5-48 48V400c0 26.5 21.5 48 48 48H432c26.5 0 48-21.5 48-48V176c0-26.5-21.5-48-48-48H384zM384 176H432V400H384V176zM80 96c8.8 0 16 7.2 16 16s-7.2 16-16 16-16-7.2-16-16 7.2-16 16-16zm0 48c8.8 0 16 7.2 16 16s-7.2 16-16 16-16-7.2-16-16 7.2-16 16-16zm0 48c8.8 0 16 7.2 16 16s-7.2 16-16 16-16-7.2-16-16 7.2-16 16-16z"/></svg> اسکن بارکد کانال</h3>
+                <img src="whatsapp-qr.png" alt="QR Code" style="width:180px;height:180px;border-radius:15px;border:3px solid var(--gold);margin:0 auto;display:block;background:#fff;"
+                     onerror="this.onerror=null;this.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;180&quot; height=&quot;180&quot;><rect width=&quot;180&quot; height=&quot;180&quot; fill=&quot;#f5efe2&quot;/><text x=&quot;90&quot; y=&quot;95&quot; text-anchor=&quot;middle&quot; font-size=&quot;16&quot; font-weight=&quot;bold&quot; fill=&quot;#7b1d2b&quot;>QR Code</text></svg>');">
+                <p style="font-size:0.8rem; color: var(--text-muted); margin-top: 10px;">با دوربین گوشی خود اسکن کنید</p>
+            </div>
+            <div class="tool-card">
+                <h3><svg class="svg-icon" viewBox="0 0 448 512"><path d="M352 224c53 0 96-43 96-96s-43-96-96-96s-96 43-96 96c0 4 .2 8 .7 11.9l-94.1 47C145.4 170.2 121.9 160 96 160c-53 0-96 43-96 96s43 96 96 96c25.9 0 49.4-10.2 66.6-26.9l94.1 47c-.5 3.9-.7 7.8-.7 11.9c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-25.9 0-49.4 10.2-66.6 26.9l-94.1-47c.5-3.9 .7-7.8 .7-11.9s-.2-8-.7-11.9l94.1-47C302.6 213.8 326.1 224 352 224z"/></svg> لینک کانال</h3>
+                <input type="text" id="wa-channel-link" value="https://whatsapp.com/channel/0029VbAawRY96H4Zd4FLko07" readonly dir="ltr" style="background: var(--bg-soft); font-size: 0.75rem;">
+                <div class="row" style="margin-top: 10px;">
+                    <button class="btn-primary green" onclick="copyText('wa-channel-link')"><svg class="svg-icon" viewBox="0 0 448 512"><path d="M384 336H192c-8.8 0-16-7.2-16-16V64c0-8.8 7.2-16 16-16l140.1 0L400 115.9V320c0 8.8-7.2 16-16 16zM192 384H384c35.3 0 64-28.7 64-64V115.9c0-12.7-5.1-24.9-14.1-33.9L366.1 14.1c-9-9-21.2-14.1-33.9-14.1H192c-35.3 0-64 28.7-64 64V320c0 35.3 28.7 64 64 64zM64 128c-35.3 0-64 28.7-64 64V448c0 35.3 28.7 64 64 64H256c35.3 0 64-28.7 64-64V416H272v32c0 8.8-7.2 16-16 16H64c-8.8 0-16-7.2-16-16V192c0-8.8 7.2-16 16-16H128V128H64z"/></svg> کپی لینک</button>
+                    <button class="btn-primary blue" onclick="shareText('https://whatsapp.com/channel/0029VbAawRY96H4Zd4FLko07')"><svg class="svg-icon" viewBox="0 0 448 512"><path d="M352 224c53 0 96-43 96-96s-43-96-96-96s-96 43-96 96c0 4 .2 8 .7 11.9l-94.1 47C145.4 170.2 121.9 160 96 160c-53 0-96 43-96 96s43 96 96 96c25.9 0 49.4-10.2 66.6-26.9l94.1 47c-.5 3.9-.7 7.8-.7 11.9c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-25.9 0-49.4 10.2-66.6 26.9l-94.1-47c.5-3.9 .7-7.8 .7-11.9s-.2-8-.7-11.9l94.1-47C302.6 213.8 326.1 224 352 224z"/></svg> اشتراک‌گذاری</button>
+                </div>
+            </div>
+            <div class="tool-card">
+                <h3><svg class="svg-icon" viewBox="0 0 512 512"><path d="M164.9 24.6c-7.7-18.6-28-28.5-47.4-23.2l-88 24C12.1 30.2 0 46 0 64C0 311.4 200.6 512 448 512c18 0 33.8-12.1 38.6-29.5l24-88c5.3-19.4-4.6-39.7-23.2-47.4l-96-40c-16.3-6.8-35.2-2.1-46.3 11.6L304.7 368C234.3 334.7 177.3 277.7 144 207.3L193.3 167c13.7-11.2 18.4-30 11.6-46.3l-40-96z"/></svg> تماس با دفتر</h3>
+                <p dir="ltr" style="font-size:1.2rem;font-weight:800;text-align:center;font-family:monospace;">0784030240</p>
+                <div class="row">
+                    <a href="tel:0784030240" class="btn-primary gray" style="text-decoration:none;justify-content:center;"><svg class="svg-icon" viewBox="0 0 512 512"><path d="M164.9 24.6c-7.7-18.6-28-28.5-47.4-23.2l-88 24C12.1 30.2 0 46 0 64C0 311.4 200.6 512 448 512c18 0 33.8-12.1 38.6-29.5l24-88c5.3-19.4-4.6-39.7-23.2-47.4l-96-40c-16.3-6.8-35.2-2.1-46.3 11.6L304.7 368C234.3 334.7 177.3 277.7 144 207.3L193.3 167c13.7-11.2 18.4-30 11.6-46.3l-40-96z"/></svg> تماس مستقیم</a>
+                    <a href="https://wa.me/93784030240" target="_blank" rel="noopener" class="btn-primary" style="background:#25D366;text-decoration:none;justify-content:center;"><svg class="svg-icon" viewBox="0 0 448 512"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg> چت واتساپ</a>
+                </div>
+            </div>
+            <div class="tool-card">
+                <h3><svg class="svg-icon" viewBox="0 0 384 512"><path d="M215.7 499.2C267 435 384 279.4 384 192C384 86 298 0 192 0S0 86 0 192c0 87.4 117 243 168.3 307.2c12.3 15.3 35.1 15.3 47.4 0zM192 128a64 64 0 1 1 0 128 64 64 0 1 1 0-128z"/></svg> آدرس دفتر</h3>
+                <p style="font-size:0.85rem;line-height:1.8;">کابل، دشت برچی، ایستگاه قلعه نو، روبروی تالار عروسی بهار سراب، مارکیت نبوت، منزل ۳، دفتر ۵</p>
+                <button class="btn-primary green" onclick="copyText('office-address')" style="width:100%;"><svg class="svg-icon" viewBox="0 0 448 512"><path d="M384 336H192c-8.8 0-16-7.2-16-16V64c0-8.8 7.2-16 16-16l140.1 0L400 115.9V320c0 8.8-7.2 16-16 16zM192 384H384c35.3 0 64-28.7 64-64V115.9c0-12.7-5.1-24.9-14.1-33.9L366.1 14.1c-9-9-21.2-14.1-33.9-14.1H192c-35.3 0-64 28.7-64 64V320c0 35.3 28.7 64 64 64zM64 128c-35.3 0-64 28.7-64 64V448c0 35.3 28.7 64 64 64H256c35.3 0 64-28.7 64-64V416H272v32c0 8.8-7.2 16-16 16H64c-8.8 0-16-7.2-16-16V192c0-8.8 7.2-16 16-16H128V128H64z"/></svg> کپی آدرس</button>
+                <span id="office-address" style="display:none;">کابل، دشت برچی، ایستگاه قلعه نو، روبروی تالار عروسی بهار سراب، مارکیت نبوت، منزل ۳، دفتر ۵</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- ═══ View: Tools ═══ -->
+    <main id="view-tools" class="main-content">
+        <div class="tools-grid">
+            <div class="tool-card" style="grid-column: 1 / -1;">
+                <h3><svg class="svg-icon" viewBox="0 0 512 512"><path d="M224 0c-17.7 0-32 14.3-32 32V51.2C119 66 64 130.6 64 208v18.8c0 47-17.3 92.4-48.5 127.6l-7.4 8.3c-8.4 9.4-10.4 22.9-5.3 34.4S19.4 416 32 416H416c12.6 0 24-7.4 29.2-18.9s3.1-25-5.3-34.4l-7.4-8.3C401.3 319.2 384 273.9 384 226.8V208c0-77.4-55-142-128-156.8V32c0-17.7-14.3-32-32-32zm45.3 493.3c12-12 18.7-28.3 18.7-45.3H224 160c0 17 6.7 33.3 18.7 45.3s28.3 18.7 45.3 18.7s33.3-6.7 45.3-18.7z"/></svg> استخراج و ثبت سریع مشتری</h3>
+                <label>متن اطلاعات (CV یا مشخصات) را در کادر زیر پیست کنید:</label>
+                <textarea id="cv-parser-input" rows="5" placeholder="نام: حکیم&#10;تخلص: محمدی&#10;پاسپورت: P07687807..."></textarea>
+                <div class="row" style="margin-top:10px;">
+                    <button class="btn-primary blue" onclick="parseToForm()"><svg class="svg-icon" viewBox="0 0 512 512"><path d="M471.6 21.7c-21.9-21.9-57.3-21.9-79.2 0L362.3 51.7l97.9 97.9 30.1-30.1c21.9-21.9 21.9-57.3 0-79.2L471.6 21.7zm-299.2 220c-6.1 6.1-10.8 13.6-13.5 21.9l-29.6 88.8c-2.9 8.6-.6 18.1 5.8 24.6s15.9 8.7 24.6 5.8l88.8-29.6c8.2-2.7 15.7-7.4 21.9-13.5L437.7 172.3 339.7 74.3 172.4 241.7zM96 64C43 64 0 107 0 160V416c0 53 43 96 96 96H352c53 0 96-43 96-96V320c0-17.7-14.3-32-32-32s-32 14.3-32 32v96c0 17.7-14.3 32-32 32H96c-17.7 0-32-14.3-32-32V160c0-17.7 14.3-32 32-32h96c17.7 0 32-14.3 32-32s-14.3-32-32-32H96z"/></svg> پر کردن فرم</button>
+                    <button class="btn-primary green" onclick="parseAndSaveDirect()"><svg class="svg-icon" viewBox="0 0 448 512"><path d="M64 32C28.7 32 0 60.7 0 96V416c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V173.3c0-17-6.7-33.3-18.7-45.3L352 50.7C340 38.7 323.7 32 306.7 32H64zm0 96c0-17.7 14.3-32 32-32H288c17.7 0 32 14.3 32 32v64c0 17.7-14.3 32-32 32H96c-17.7 0-32-14.3-32-32V128zM224 288a64 64 0 1 1 0 128 64 64 0 1 1 0-128z"/></svg> ذخیره مستقیم</button>
+                    <button class="btn-primary" onclick="generateWordCV()"><svg class="svg-icon" viewBox="0 0 384 512"><path d="M64 0C28.7 0 0 28.7 0 64V448c0 35.3 28.7 64 64 64H320c35.3 0 64-28.7 64-64V160H256c-17.7 0-32-14.3-32-32V0H64zM256 0V128H384L256 0zM111 257.1l26.8 89.2 31.6-90.3H210l31.6 90.3L268.4 257c2.3-7.8 10.4-12.3 18.2-10s12.3 10.4 10 18.2l-43.8 148.4c-1.9 6.4-7.8 10.8-14.4 10.8s-12.5-4.4-14.4-10.8l-30.8-104.6-30.8 104.6c-1.9 6.4-7.8 10.8-14.4 10.8s-12.5-4.4-14.4-10.8L92.8 265.2c-2.3-7.8 2.2-15.9 10-18.2s15.9 2.2 18.2 10z"/></svg> دانلود CV (Word)</button>
+                </div>
+            </div>
+            <div class="tool-card" style="grid-column: 1 / -1;">
+                <h3><svg class="svg-icon" viewBox="0 0 384 512"><path d="M192 0c-41.8 0-77.4 26.7-90.5 64H64C28.7 64 0 92.7 0 128V448c0 35.3 28.7 64 64 64H320c35.3 0 64-28.7 64-64V128c0-35.3-28.7-64-64-64H282.5C269.4 26.7 233.8 0 192 0zm0 64a32 32 0 1 1 0 64 32 32 0 1 1 0-64zM72 272a24 24 0 1 1 48 0 24 24 0 1 1 -48 0zm104-16H304c8.8 0 16 7.2 16 16s-7.2 16-16 16H176c-8.8 0-16-7.2-16-16s7.2-16 16-16zM72 368a24 24 0 1 1 48 0 24 24 0 1 1 -48 0zm104-16H304c8.8 0 16 7.2 16 16s-7.2 16-16 16H176c-8.8 0-16-7.2-16-16s7.2-16 16-16z"/></svg> یادداشت همه‌کاره</h3>
+                <textarea id="universal-note" rows="5" placeholder="هر یادداشتی..." oninput="saveUniversalNote()"></textarea>
+                <button class="btn-primary gray" onclick="clearUniversalNote()" style="width:100%;"><svg class="svg-icon" viewBox="0 0 448 512"><path d="M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32s-14.3-32-32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z"/></svg> پاک کردن یادداشت</button>
+            </div>
+            <div class="tool-card">
+                <h3><svg class="svg-icon" viewBox="0 0 384 512"><path d="M280 145.3V112c0-8.8-7.2-16-16-16H256c-8.8 0-16 7.2-16 16v33.3c-11.3 2.4-21.9 6.5-31.6 12.1L195 144c-6.2-6.2-16.4-6.2-22.6 0l-11.3 11.3c-6.2 6.2-6.2 16.4 0 22.6l13.4 13.4C168.9 201 164.8 211.6 162.4 223H129c-8.8 0-16 7.2-16 16v16c0 8.8 7.2 16 16 16h33.3c2.4 11.3 6.5 21.9 12.1 31.6L161 316c-6.2 6.2-6.2 16.4 0 22.6l11.3 11.3c6.2 6.2 16.4 6.2 22.6 0l13.4-13.4c9.7 5.6 20.3 9.7 31.6 12.1V382c0 8.8 7.2 16 16 16h16c8.8 0 16-7.2 16-16v-33.3c11.3-2.4 21.9-6.5 31.6-12.1l13.4 13.4c6.2 6.2 16.4 6.2 22.6 0l11.3-11.3c6.2-6.2 6.2-16.4 0-22.6l-13.4-13.4c5.6-9.7 9.7-20.3 12.1-31.6H384c8.8 0 16-7.2 16-16V240c0-8.8-7.2-16-16-16H350.6c-2.4-11.3-6.5-21.9-12.1-31.6l13.4-13.4c6.2-6.2 6.2-16.4 0-22.6l-11.3-11.3c-6.2-6.2-16.4-6.2-22.6 0l-13.4 13.4c-9.7-5.6-20.3-9.7-31.6-12.1zM256 256a64 64 0 1 1 -128 0 64 64 0 1 1 128 0zM0 496c0 8.8 7.2 16 16 16H368c8.8 0 16-7.2 16-16s-7.2-16-16-16H16c-8.8 0-16 7.2-16 16z"/></svg> ماشین‌حساب</h3>
+                <div class="calc-display" id="calc-screen">0</div>
+                <div class="calc-keys">
+                    <button type="button" onclick="calcKey('7')">7</button><button type="button" onclick="calcKey('8')">8</button><button type="button" onclick="calcKey('9')">9</button><button type="button" class="op" onclick="calcKey('/')">÷</button>
+                    <button type="button" onclick="calcKey('4')">4</button><button type="button" onclick="calcKey('5')">5</button><button type="button" onclick="calcKey('6')">6</button><button type="button" class="op" onclick="calcKey('*')">×</button>
+                    <button type="button" onclick="calcKey('1')">1</button><button type="button" onclick="calcKey('2')">2</button><button type="button" onclick="calcKey('3')">3</button><button type="button" class="op" onclick="calcKey('-')">−</button>
+                    <button type="button" onclick="calcKey('0')">0</button><button type="button" onclick="calcKey('.')">.</button><button type="button" class="op" onclick="calcKey('+')">+</button>
+                    <button type="button" onclick="calcKey('←')" title="پاک آخر"><svg class="svg-icon" viewBox="0 0 576 512"><path d="M576 128c0-35.3-28.7-64-64-64H205.3c-17 0-33.3 6.7-45.3 18.7L9.4 233.4c-6 6-9.4 14.1-9.4 22.6s3.4 16.6 9.4 22.6L160 429.3c12 12 28.3 18.7 45.3 18.7H512c35.3 0 64-28.7 64-64V128zM271 175c9.4-9.4 24.6-9.4 33.9 0l47 47 47-47c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-47 47 47 47c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0l-47-47-47 47c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l47-47-47-47c-9.4-9.4-9.4-24.6 0-33.9z"/></svg></button>
+                    <button type="button" class="clear" onclick="calcKey('C')">پاک (C)</button><button type="button" class="op" onclick="calcKey('=')" style="grid-column: span 2;">=</button>
+                </div>
+            </div>
+            <div class="tool-card">
+                <h3><svg class="svg-icon" viewBox="0 0 448 512"><path d="M448 80v48c0 44.2-100.3 80-224 80S0 172.2 0 128V80C0 35.8 100.3 0 224 0S448 35.8 448 80zM393.2 214.7c20.8-7.4 39.9-16.9 54.8-28.6V288c0 44.2-100.3 80-224 80S0 332.2 0 288V186.1c14.9 11.8 34 21.2 54.8 28.6C99.7 230.7 159.5 240 224 240s124.3-9.3 169.2-25.3zM0 346.1c14.9 11.8 34 21.2 54.8 28.6C99.7 390.7 159.5 400 224 400s124.3-9.3 169.2-25.3c20.8-7.4 39.9-16.9 54.8-28.6V432c0 44.2-100.3 80-224 80S0 476.2 0 432V346.1z"/></svg> مدیریت داده‌ها</h3>
+                <div class="row" style="flex-wrap:wrap;">
+                    <button class="btn-primary green" onclick="backupJSON()"><svg class="svg-icon" viewBox="0 0 512 512"><path d="M288 32c0-17.7-14.3-32-32-32s-32 14.3-32 32V274.7l-73.4-73.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l128 128c12.5 12.5 32.8 12.5 45.3 0l128-128c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L288 274.7V32zM64 352c-35.3 0-64 28.7-64 64v32c0 35.3 28.7 64 64 64H448c35.3 0 64-28.7 64-64V416c0-35.3-28.7-64-64-64H346.5l-45.3 45.3c-25 25-65.5 25-90.5 0L165.5 352H64zM432 456a24 24 0 1 1 0-48 24 24 0 1 1 0 48z"/></svg> پشتیبان (JSON)</button>
+                    <button class="btn-primary" onclick="triggerRestore()"><svg class="svg-icon" viewBox="0 0 512 512"><path d="M288 109.3V352c0 17.7-14.3 32-32 32s-32-14.3-32-32V109.3l-73.4 73.4c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3l128-128c12.5-12.5 32.8-12.5 45.3 0l128 128c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L288 109.3zM64 352H192c0 35.3 28.7 64 64 64s64-28.7 64-64H448c35.3 0 64 28.7 64 64v32c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64V416c0-35.3 28.7-64 64-64zM432 456a24 24 0 1 0 0-48 24 24 0 1 0 0 48z"/></svg> بازیابی</button>
+                    <button class="btn-primary red" onclick="confirmClearAll()"><svg class="svg-icon" viewBox="0 0 448 512"><path d="M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32s-14.3-32-32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z"/></svg> حذف همه</button>
+                </div>
+                <input type="file" id="restore-input" accept=".json,application/json" style="display:none;" onchange="restoreJSON(event)">
+                <p style="font-size:0.72rem;color:var(--text-muted);margin-top:10px;line-height:1.6;"><svg class="svg-icon" viewBox="0 0 512 512"><path d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM216 336h24V272H216c-13.3 0-24-10.7-24-24s10.7-24 24-24h48c13.3 0 24 10.7 24 24v88h8c13.3 0 24 10.7 24 24s-10.7 24-24 24H216c-13.3 0-24-10.7-24-24s10.7-24 24-24zm40-208a32 32 0 1 1 0 64 32 32 0 1 1 0-64z"/></svg> پیشنهاد: هر هفته یک نسخه پشتیبان ذخیره کنید.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- ═══ View: More ═══ -->
+    <main id="view-more" class="main-content">
+        <div class="tool-card" style="margin-bottom: 15px;">
+            <h3><svg class="svg-icon" viewBox="0 0 384 512"><path d="M48 0C21.5 0 0 21.5 0 48V464c0 26.5 21.5 48 48 48h96V400c0-26.5 21.5-48 48-48h64c26.5 0 48 21.5 48 48v112h96c26.5 0 48-21.5 48-48V48c0-26.5-21.5-48-48-48H48zM304 96c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16H80c-8.8 0-16-7.2-16-16V112c0-8.8 7.2-16 16-16H304zm0 128c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16H80c-8.8 0-16-7.2-16-16V240c0-8.8 7.2-16 16-16H304z"/></svg> معرفی نامه دفتر</h3>
+            <p style="font-size:0.9rem;line-height:2;text-align:justify;">دفتر مشاوره تحصیلی غرجستان (GEO) با هدف ارائه خدمات با کیفیت، شفاف و مسئولانه در حوزه مشاوره تحصیلی، اخذ پذیرش و ویزا تأسیس گردیده است. ما باور داریم که آینده هر دانشجو با تصمیم درست امروز ساخته می‌شود.</p>
+        </div>
+        <div class="tool-card" style="margin-bottom: 15px;">
+            <h3><svg class="svg-icon" viewBox="0 0 512 512"><path d="M96 0C60.7 0 32 28.7 32 64V448c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V64c0-35.3-28.7-64-64-64H96zM208 288h64c44.2 0 80 35.8 80 80c0 8.8-7.2 16-16 16H144c-8.8 0-16-7.2-16-16c0-44.2 35.8-80 80-80zm-32-96a64 64 0 1 1 128 0 64 64 0 1 1 -128 0zM512 80c0-8.8-7.2-16-16-16s-16 7.2-16 16v64c0 8.8 7.2 16 16 16s16-7.2 16-16V80zM496 192c-8.8 0-16 7.2-16 16v64c0 8.8 7.2 16 16 16s16-7.2 16-16V208c0-8.8-7.2-16-16-16zm16 144c0-8.8-7.2-16-16-16s-16 7.2-16 16v64c0 8.8 7.2 16 16 16s16-7.2 16-16V336z"/></svg> اطلاعات تماس</h3>
+            <div style="font-size:0.85rem;line-height:2;">
+                <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--border-color);">
+                    <span style="color:var(--text-muted);">تلفن دفتر:</span><span dir="ltr" style="font-weight:700;">0784030240</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--border-color);">
+                    <span style="color:var(--text-muted);">واتساپ:</span><span dir="ltr" style="font-weight:700;">+93 784 030 240</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;padding:6px 0;">
+                    <span style="color:var(--text-muted);">آدرس:</span><span style="text-align:left;max-width:60%;">کابل، دشت برچی، قلعه نو</span>
                 </div>
             </div>
         </div>
-    </div>
+        <div class="tool-card">
+            <h3><svg class="svg-icon" viewBox="0 0 576 512"><path d="M249.6 471.5c10.8 3.8 22.4-4.1 22.4-15.5V78.6c0-4.2-1.6-8.4-5-11C247.4 52 202.4 32 144 32C93.5 32 46.3 45.3 18.1 56.1C6.8 60.5 0 71.7 0 83.8V454.1c0 11.9 12.8 20.2 24.1 16.5C55.6 460.1 105.5 448 144 448c33.9 0 79 14 105.6 23.5zm76.8 0C353 471.5 398.1 457.5 432 457.5c38.5 0 88.4 12.1 119.9 22.1c11.3 3.8 24.1-4.5 24.1-16.5V83.8c0-12.1-6.8-23.3-18.1-27.7C529.7 45.3 482.5 32 432 32c-58.4 0-103.4 20-123 35.6c-3.3 2.6-5 6.8-5 11V456c0 11.4 11.7 19.3 22.4 15.5zM288 32v416l-32-12V32h32z"/></svg> راهنمای جامع برنامه</h3>
+            <ul style="font-size:0.85rem;line-height:2;padding-right:20px;">
+                <li><strong>داشبورد:</strong> آمار کلی، نمودارها و دسترسی سریع</li>
+                <li><strong>مشتریان:</strong> لیست کامل با جستجو، فیلتر، خروجی Excel</li>
+                <li><strong>ثبت مشتری:</strong> ۵ تب (شخصی، مدارک، تحصیلی، مالی، وضعیت)</li>
+                <li><strong>امور مالی:</strong> نمودار درآمد/هزینه + ثبت تراکنش متصل به مشتری</li>
+                <li><strong>پیگیری‌ها:</strong> مشتریانی که بیش از ۷ روز وضعیتشان تغییر نکرده</li>
+                <li><strong>گزارش‌ها:</strong> هشدار انقضا + توزیع وضعیت‌ها</li>
+                <li><strong>ابزارها:</strong> استخراج CV، ماشین‌حساب، یادداشت، پشتیبان</li>
+                <li><strong>دسترسی ادمین:</strong> روی «دسترسی سریع» ۷ بار کلیک کنید</li>
+            </ul>
+        </div>
+    </main>
 
-    <!-- ═══ VIEW CUSTOMER MODAL ═══ -->
-    <div class="modal-overlay" id="view-modal">
-        <div class="modal-content" style="max-width:680px;">
-            <div class="modal-header"><h3 id="view-title">جزئیات مشتری</h3><button class="close-btn" onclick="closeModal('view-modal')"><i class="fas fa-times"></i></button></div>
-            <div class="modal-body" id="view-body"></div>
-            <div class="modal-footer" style="justify-content: space-between;">
-                <div>
-                    <button class="btn-primary green" onclick="exportPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
-                    <button class="btn-primary" onclick="exportWord()"><i class="fas fa-file-word"></i> Word</button>
+    <!-- ═══ Bottom Navigation ═══ -->
+    <nav class="bottom-nav" aria-label="ناوبری اصلی">
+        <div class="nav-item" onclick="switchTab('more')" id="nav-more" role="button" tabindex="0">
+            <svg class="svg-icon" viewBox="0 0 448 512"><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg>
+            <span>بیشتر</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('tools')" id="nav-tools" role="button" tabindex="0">
+            <svg class="svg-icon" viewBox="0 0 512 512"><path d="M331.8 224.1c28.3 5.2 54 19.5 73.7 39.9l62.8-62.8c3.8-3.8 6-8.9 6-14.2s-2.2-10.4-6-14.2l-62.8-62.8c-19.7 20.4-45.4 34.7-73.7 39.9L331.8 224.1zM112 32c-44.2 0-80 35.8-80 80s35.8 80 80 80c16.8 0 32.4-5.2 45.3-14l62.8 62.8c-3.8 3.8-6 8.9-6 14.2s2.2 10.4 6 14.2l62.8 62.8c19.7-20.4 45.4-34.7 73.7-39.9l-62.8-62.8c-3.8-3.8-8.9-6-14.2-6s-10.4 2.2-14.2 6l-62.8-62.8c8.8-12.9 14-28.5 14-45.3c0-44.2-35.8-80-80-80s-80 35.8-80 80c0 4.7 .4 9.4 1.2 14H112zm0 224c17.7 0 32 14.3 32 32s-14.3 32-32 32-32-14.3-32-32 14.3-32 32-32zm288 128c17.7 0 32 14.3 32 32s-14.3 32-32 32-32-14.3-32-32 14.3-32 32-32zm-192 0c17.7 0 32 14.3 32 32s-14.3 32-32 32-32-14.3-32-32 14.3-32 32-32z"/></svg>
+            <span>ابزارها</span>
+        </div>
+        <div class="nav-item add-btn" onclick="openEditModal()" role="button" tabindex="0" title="ثبت مشتری جدید">
+            <svg class="svg-icon" viewBox="0 0 512 512"><path d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM232 344V280H168c-13.3 0-24-10.7-24-24s10.7-24 24-24h64V168c0-13.3 10.7-24 24-24s24 10.7 24 24v64h64c13.3 0 24 10.7 24 24s-10.7 24-24 24H280v64c0 13.3-10.7 24-24 24s-24-10.7-24-24z"/></svg>
+        </div>
+        <div class="nav-item" onclick="switchTab('customers')" id="nav-customers" role="button" tabindex="0">
+            <svg class="svg-icon" viewBox="0 0 640 512"><path d="M144 0a80 80 0 1 1 0 160A80 80 0 1 1 144 0zM512 0a80 80 0 1 1 0 160A80 80 0 1 1 512 0zM0 298.7C0 239.8 47.8 192 106.7 192h42.7c15.9 0 31 3.5 44.6 9.7c-1.3 7.2-1.9 14.7-1.9 22.3c0 38.2 16.8 72.5 43.3 96c-.2 0-.4 0-.7 0H21.3C9.6 320 0 310.4 0 298.7zM405.3 320c-.2 0-.4 0-.7 0c26.6-23.5 43.3-57.8 43.3-96c0-7.6-.7-15-1.9-22.3c13.6-6.3 28.7-9.7 44.6-9.7h42.7C592.2 192 640 239.8 640 298.7c0 11.8-9.6 21.3-21.3 21.3H405.3zM224 224a96 96 0 1 1 192 0 96 96 0 1 1 -192 0zM128 485.3C128 411.7 187.7 352 261.3 352H378.7C452.3 352 512 411.7 512 485.3c0 14.7-11.9 26.7-26.7 26.7H154.7c-14.7 0-26.7-11.9-26.7-26.7z"/></svg>
+            <span>مشتریان</span>
+        </div>
+        <div class="nav-item active" onclick="switchTab('home')" id="nav-home" role="button" tabindex="0">
+            <svg class="svg-icon" viewBox="0 0 576 512"><path d="M575.8 255.5c0 18-15 32.1-32 32.1h-32l.7 160.2c0 2.7-.2 5.4-.5 8.1V472c0 22.1-17.9 40-40 40H456c-1.1 0-2.2 0-3.3-.1c-1.4 .1-2.8 .1-4.2 .1H416 392c-22.1 0-40-17.9-40-40V448 384c0-17.7-14.3-32-32-32H256c-17.7 0-32 14.3-32 32v64 24c0 22.1-17.9 40-40 40H160 128.1c-1.5 0-3-.1-4.5-.2c-1.2 .1-2.4 .2-3.6 .2H104c-22.1 0-40-17.9-40-40V360c0-.9 0-1.9 .1-2.8V287.6H32c-18 0-32-14-32-32.1c0-9 3-17 10-24L266.4 8c7-7 15-8 22-8s15 2 21 7L564.8 231.5c8 7 12 15 11 24z"/></svg>
+            <span>خانه</span>
+        </div>
+    </nav>
+</div>
+
+<!-- ═════════ EDIT CUSTOMER MODAL ═════════ -->
+<div class="modal-overlay" id="edit-modal">
+    <div class="modal-content">
+        <div class="modal-header"><h3 id="edit-modal-title">ثبت مشتری جدید</h3><button class="close-btn" onclick="closeModal('edit-modal')" aria-label="بستن"><svg class="svg-icon" viewBox="0 0 384 512"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/></svg></button></div>
+        <div class="modal-body">
+            <input type="hidden" id="edit-id">
+            <div class="form-tabs" role="tablist">
+                <button type="button" class="form-tab active" data-tab="personal">شخصی</button>
+                <button type="button" class="form-tab" data-tab="docs">مدارک و تماس</button>
+                <button type="button" class="form-tab" data-tab="edu">تحصیلی</button>
+                <button type="button" class="form-tab" data-tab="finance">مالی و قرارداد</button>
+                <button type="button" class="form-tab" data-tab="status">وضعیت و اختصاصی</button>
+            </div>
+            <div class="tab-pane active" id="tab-personal">
+                <div class="form-grid">
+                    <div class="form-group"><label>نام <span class="req">*</span></label><input type="text" id="e-name" autocomplete="off"><div class="form-error" id="err-name"></div></div>
+                    <div class="form-group"><label>تخلص <span class="req">*</span></label><input type="text" id="e-lastName" autocomplete="off"><div class="form-error" id="err-lastName"></div></div>
+                    <div class="form-group"><label>نام لاتین</label><input type="text" id="e-latinName" dir="ltr" autocomplete="off"></div>
+                    <div class="form-group"><label>نام پدر</label><input type="text" id="e-father" autocomplete="off"></div>
+                    <div class="form-group"><label>نام مادر</label><input type="text" id="e-mother" autocomplete="off"></div>
+                    <div class="form-group"><label>تاریخ تولد</label><input type="date" id="e-dateOfBirth" dir="ltr" onchange="updateAgeDisplay()"></div>
+                    <div class="form-group"><label>سن</label><input type="text" id="e-age-display" readonly style="background:var(--bg-soft);" tabindex="-1"></div>
+                    <div class="form-group"><label>ولایت / شهر</label><input type="text" id="e-province" autocomplete="off"></div>
+                    <div class="form-group"><label>وضعیت تأهل</label><select id="e-maritalStatus" class="custom-select"><option value="">—</option><option value="مجرد">مجرد</option><option value="متأهل">متأهل</option><option value="مطلق">مطلق</option><option value="بیوه">بیوه</option></select></div>
+                    <div class="form-group"><label>وضعیت وظیفه</label><select id="e-militaryStatus" class="custom-select"><option value="">—</option><option value="انجام شده">انجام شده</option><option value="معاف">معاف</option><option value="مشمول">مشمول</option><option value="در حال خدمت">در حال خدمت</option></select></div>
                 </div>
-                <div>
-                    <button class="btn-primary gray" onclick="closeModal('view-modal')">بستن</button>
-                    <button class="btn-primary" onclick="editFromView()"><i class="fas fa-edit"></i> ویرایش</button>
+            </div>
+            <div class="tab-pane" id="tab-docs">
+                <div class="form-grid">
+                    <div class="form-group"><label>شماره پاسپورت</label><input type="text" id="e-passport" dir="ltr" autocomplete="off"><div class="form-error" id="err-passport"></div></div>
+                    <div class="form-group"><label>تاریخ صدور پاسپورت</label><input type="date" id="e-passportIssueDate" dir="ltr"></div>
+                    <div class="form-group"><label>تاریخ انقضای پاسپورت</label><input type="date" id="e-passportExpiryDate" dir="ltr"></div>
+                    <div class="form-group"><label>شماره تذکره</label><input type="text" id="e-tazkira" dir="ltr" autocomplete="off"><div class="form-error" id="err-tazkira"></div></div>
+                    <div class="form-group"><label>کد ادب</label><input type="text" id="e-codeAdab" dir="ltr" autocomplete="off"></div>
+                    <div class="form-group"><label>تماس ۱</label><input type="tel" id="e-phone" dir="ltr" autocomplete="off"><div class="form-error" id="err-phone"></div></div>
+                    <div class="form-group"><label>تماس ۲</label><input type="tel" id="e-phone2" dir="ltr" autocomplete="off"></div>
+                    <div class="form-group"><label>ایمیل</label><input type="email" id="e-email" dir="ltr" autocomplete="off"></div>
+                    <div class="form-group full"><label>آدرس دقیق</label><textarea id="e-address" rows="2"></textarea></div>
+                </div>
+            </div>
+            <div class="tab-pane" id="tab-edu">
+                <div class="form-grid">
+                    <div class="form-group"><label>کشور مقصد</label><input type="text" id="e-country" list="country-list" autocomplete="off">
+                        <datalist id="country-list">
+                            <option value="ترکیه"></option><option value="روسیه"></option><option value="هند"></option><option value="پاکستان"></option><option value="ایران"></option><option value="آلمان"></option><option value="کانادا"></option><option value="امارات"></option><option value="تاجیکستان"></option><option value="ازبکستان"></option><option value="قزاقستان"></option><option value="قرغیزستان"></option><option value="مالزی"></option>
+                        </datalist>
+                    </div>
+                    <div class="form-group"><label>دانشگاه</label><input type="text" id="e-university" autocomplete="off"></div>
+                    <div class="form-group"><label>رشته تحصیلی</label><input type="text" id="e-major" autocomplete="off"></div>
+                    <div class="form-group"><label>مقطع</label><select id="e-degree" class="custom-select"><option value="">—</option><option value="بکلوریا">بکلوریا</option><option value="لیسانس">لیسانس</option><option value="ماستری">ماستری</option><option value="دکترا">دکترا</option></select></div>
+                    <div class="form-group"><label>سمستر / سال</label><input type="text" id="e-semester" autocomplete="off"></div>
+                    <div class="form-group"><label>مدرک زبان</label><input type="text" id="e-languageCert" placeholder="IELTS 6.5 …" autocomplete="off"></div>
+                </div>
+            </div>
+            <div class="tab-pane" id="tab-finance">
+                <div class="form-grid">
+                    <div class="form-group"><label>شماره قرارداد</label><input type="text" id="e-contractNo" dir="ltr" autocomplete="off"></div>
+                    <div class="form-group"><label>نمبر بل</label><input type="text" id="e-billNo" dir="ltr" autocomplete="off"></div>
+                    <div class="form-group"><label>تاریخ شروع</label><input type="date" id="e-startDate" dir="ltr"></div>
+                    <div class="form-group"><label>مدت (روز)</label><input type="number" id="e-duration" min="1" value="60" inputmode="numeric"><div class="form-error" id="err-duration"></div></div>
+                    <div class="form-group"><label>واحد پول</label><select id="e-currency" class="custom-select"><option value="$">دالر ($)</option><option value="AFN">افغانی (AFN)</option><option value="€">یورو (€)</option><option value="تومان">تومان</option></select></div>
+                    <div class="form-group"><label>مبلغ کل <span class="req">*</span></label><input type="number" id="e-total" min="0" step="0.01" inputmode="decimal"><div class="form-error" id="err-total"></div></div>
+                    <div class="form-group"><label>پرداختی <span class="req">*</span></label><input type="number" id="e-paid" min="0" step="0.01" inputmode="decimal"><div class="form-error" id="err-paid"></div></div>
+                    <div class="form-group"><label>کارمند مسئول</label><input type="text" id="e-assignedEmployee" autocomplete="off"></div>
+                </div>
+            </div>
+            <div class="tab-pane" id="tab-status">
+                <div class="form-grid">
+                    <div class="form-group"><label>هدف (نوعیت درخواست)</label><select id="e-goal" class="custom-select"><option value="">انتخاب کنید</option><option value="کاری">کاری</option><option value="تحصیلی">تحصیلی</option><option value="سیاحتی">سیاحتی</option><option value="مریضی">مریضی</option><option value="جهان‌گردی">جهان‌گردی</option><option value="سایر">سایر</option></select></div>
+                    <div class="form-group"><label>وضعیت</label><select id="e-status" class="custom-select" onchange="toggleStatusReason()"><option value="issued">صادر شده</option><option value="processing" selected>در حال بررسی</option><option value="rejected">رد درخواست</option><option value="canceled">کنسل شده</option><option value="unknown">نامعلوم</option><option value="reapply">درخواست مجدد</option></select></div>
+                    <div class="form-group full" id="status-reason-group" style="display:none;"><label>دلیل وضعیت <span class="req">*</span></label><input type="text" id="e-statusReason" placeholder="دلیل رد یا کنسل شدن را بنویسید" autocomplete="off"><div class="form-error" id="err-statusReason"></div></div>
+                    <div class="form-group"><label>آخرین تغییر وضعیت</label><input type="date" id="e-lastStatusUpdate" dir="ltr"></div>
+                    <div class="form-group full"><label>توضیحات پرونده</label><textarea id="e-notes" rows="3"></textarea></div>
+                    <div class="form-group full"><hr style="border:none;border-top:1px dashed var(--border-color);margin:10px 0;"></div>
+                    <div class="form-group"><label><svg class="svg-icon" style="color:var(--gold)" viewBox="0 0 512 512"><path d="M64 448l128 0 0-128L64 320l0 128zM64 192l128 0 0-128L64 64l0 128zm192 256l128 0 0-128-128 0 0 128zm0-256l128 0 0-128-128 0 0 128z"/></svg> نام شخص / شرکت (پوشه)</label><input type="text" id="e-folderName" autocomplete="off"></div>
+                    <div class="form-group"><label><svg class="svg-icon" style="color:var(--blue)" viewBox="0 0 512 512"><path d="M164.9 24.6c-7.7-18.6-28-28.5-47.4-23.2l-88 24C12.1 30.2 0 46 0 64C0 311.4 200.6 512 448 512c18 0 33.8-12.1 38.6-29.5l24-88c5.3-19.4-4.6-39.7-23.2-47.4l-96-40c-16.3-6.8-35.2-2.1-46.3 11.6L304.7 368C234.3 334.7 177.3 277.7 144 207.3L193.3 167c13.7-11.2 18.4-30 11.6-46.3l-40-96z"/></svg> فیلد ۱</label><input type="text" id="e-customField1" autocomplete="off"></div>
+                    <div class="form-group"><label><svg class="svg-icon" style="color:var(--green)" viewBox="0 0 384 512"><path d="M0 64C0 28.7 28.7 0 64 0H224V128c0 17.7 14.3 32 32 32H384V448c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64V64zm384 64H256V0L384 128z"/></svg> فیلد ۲</label><input type="text" id="e-customField2" autocomplete="off"></div>
+                    <div class="form-group"><label><svg class="svg-icon" style="color:var(--red)" viewBox="0 0 512 512"><path d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM216 336h24V272H216c-13.3 0-24-10.7-24-24s10.7-24 24-24h48c13.3 0 24 10.7 24 24v88h8c13.3 0 24 10.7 24 24s-10.7 24-24 24H216c-13.3 0-24-10.7-24-24s10.7-24 24-24zm40-208a32 32 0 1 1 0 64 32 32 0 1 1 0-64z"/></svg> فیلد ۳</label><input type="text" id="e-customField3" autocomplete="off"></div>
                 </div>
             </div>
         </div>
+        <div class="modal-footer">
+            <button class="btn-primary gray" onclick="closeModal('edit-modal')">انصراف</button>
+            <button class="btn-primary" onclick="saveCustomer()"><svg class="svg-icon" viewBox="0 0 448 512"><path d="M64 32C28.7 32 0 60.7 0 96V416c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V173.3c0-17-6.7-33.3-18.7-45.3L352 50.7C340 38.7 323.7 32 306.7 32H64zm0 96c0-17.7 14.3-32 32-32H288c17.7 0 32 14.3 32 32v64c0 17.7-14.3 32-32 32H96c-17.7 0-32-14.3-32-32V128zM224 288a64 64 0 1 1 0 128 64 64 0 1 1 0-128z"/></svg> ذخیره</button>
+        </div>
     </div>
+</div>
 
-    <!-- ═══ EXPORT MODAL ═══ -->
-    <div class="modal-overlay" id="export-modal">
-        <div class="modal-content" style="max-width:720px;">
-            <div class="modal-header"><h3>خروجی اکسل جامع</h3><button class="close-btn" onclick="closeModal('export-modal')"><i class="fas fa-times"></i></button></div>
-            <div class="modal-body">
-                <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; align-items:center;">
-                    <button class="btn-secondary" style="font-size:0.75rem; padding:6px 10px;" onclick="toggleExportAll(true)">انتخاب همه</button>
-                    <button class="btn-secondary" style="font-size:0.75rem; padding:6px 10px; background:var(--gray);" onclick="toggleExportAll(false)">هیچ‌کدام</button>
+<!-- ═════════ TRANSACTION MODAL ═════════ -->
+<div class="modal-overlay" id="transaction-modal">
+    <div class="modal-content" style="max-width:720px;">
+        <div class="modal-header"><h3 id="transaction-modal-title">تراکنش جدید</h3><button class="close-btn" onclick="closeModal('transaction-modal')" aria-label="بستن"><svg class="svg-icon" viewBox="0 0 384 512"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/></svg></button></div>
+        <div class="modal-body">
+            <input type="hidden" id="t-id">
+            <div class="form-grid">
+                <div class="form-group"><label>نام تراکنش <span class="req">*</span></label><input type="text" id="t-name" placeholder="مثال: پرداخت شهریه" autocomplete="off"><div class="form-error" id="err-t-name"></div></div>
+                <div class="form-group"><label>نوع تراکنش <span class="req">*</span></label><select id="t-type" class="custom-select"><option value="received">دریافت</option><option value="paid">پرداخت</option><option value="loan">قرض</option><option value="remaining">باقی</option><option value="balance">موجودی</option></select></div>
+                <div class="form-group"><label>ارز <span class="req">*</span></label><select id="t-currency" class="custom-select"><option value="$">دالر ($)</option><option value="AFN">افغانی (AFN)</option><option value="€">یورو (€)</option><option value="تومان">تومان</option></select></div>
+                <div class="form-group"><label>مقدار <span class="req">*</span></label><input type="number" id="t-amount" min="0.01" step="0.01" placeholder="0.00" inputmode="decimal"><div class="form-error" id="err-t-amount"></div></div>
+                <div class="form-group"><label>گیرنده</label><input type="text" id="t-recipient" placeholder="نام گیرنده" autocomplete="off"></div>
+                <div class="form-group"><label>نام دهنده</label><input type="text" id="t-sender-name" placeholder="نام دهنده" autocomplete="off"></div>
+                <div class="form-group full">
+                    <label>انتخاب از مشتری (اختیاری)</label>
+                    <select id="t-customer" class="custom-select"><option value="">-- بدون اتصال به مشتری --</option></select>
+                    <small style="color:var(--text-muted);font-size:.72rem;margin-top:4px;line-height:1.5;">با انتخاب مشتری و نوع «دریافت» یا «پرداخت»، مقدار پرداختی مشتری خودکار آپدیت می‌شود</small>
                 </div>
-                <div id="export-groups" class="form-grid" style="grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));"></div>
+                <div class="form-group"><label>گیرنده (۲)</label><input type="text" id="t-recipient2" placeholder="گیرنده دوم" autocomplete="off"></div>
+                <div class="form-group"><label>دهنده (۲)</label><input type="text" id="t-sender2" placeholder="دهنده دوم" autocomplete="off"></div>
+                <div class="form-group full"><label>توضیحات</label><textarea id="t-description" rows="3" placeholder="توضیحات اضافی..."></textarea></div>
             </div>
-            <div class="modal-footer"><button class="btn-primary green" onclick="exportExcel()"><i class="fas fa-download"></i> دانلود فایل</button></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-primary gray" onclick="closeModal('transaction-modal')">انصراف</button>
+            <button class="btn-primary green" onclick="saveTransaction()"><svg class="svg-icon" viewBox="0 0 448 512"><path d="M64 32C28.7 32 0 60.7 0 96V416c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V173.3c0-17-6.7-33.3-18.7-45.3L352 50.7C340 38.7 323.7 32 306.7 32H64zm0 96c0-17.7 14.3-32 32-32H288c17.7 0 32 14.3 32 32v64c0 17.7-14.3 32-32 32H96c-17.7 0-32-14.3-32-32V128zM224 288a64 64 0 1 1 0 128 64 64 0 1 1 0-128z"/></svg> ثبت تراکنش</button>
         </div>
     </div>
+</div>
 
-    <!-- ═══ CONFIRM MODAL ═══ -->
-    <div class="modal-overlay" id="confirm-modal">
-        <div class="modal-content" style="max-width:420px;">
-            <div class="modal-header"><h3 id="confirm-title">تأیید</h3><button class="close-btn" onclick="closeModal('confirm-modal')"><i class="fas fa-times"></i></button></div>
-            <div class="modal-body"><p id="confirm-message" style="font-size:0.9rem; line-height:1.7;"></p></div>
-            <div class="modal-footer"><button class="btn-primary gray" onclick="closeModal('confirm-modal')">انصراف</button><button class="btn-primary red" id="confirm-yes-btn">تأیید</button></div>
+<!-- ═════════ ADMIN MODAL ═════════ -->
+<div class="modal-overlay" id="admin-modal">
+    <div class="modal-content" style="max-width:800px;">
+        <div class="modal-header" style="background:#111;"><h3><svg class="svg-icon" style="color:var(--gold)" viewBox="0 0 448 512"><path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3C0 498.7 13.3 512 29.7 512H418.3c16.4 0 29.7-13.3 29.7-29.7C448 383.8 368.2 304 269.7 304H178.3z"/></svg> پنل مخفی مدیریت کاربران</h3><button class="close-btn" onclick="closeModal('admin-modal')" aria-label="بستن"><svg class="svg-icon" viewBox="0 0 384 512"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/></svg></button></div>
+        <div class="modal-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;gap:10px;flex-wrap:wrap;">
+                <h4 style="color:var(--maroon);">لیست کاربران سیستم</h4>
+                <button class="btn-primary green" onclick="openAddUserForm()"><svg class="svg-icon" viewBox="0 0 448 512"><path d="M256 80c0-17.7-14.3-32-32-32s-32 14.3-32 32V224H48c-17.7 0-32 14.3-32 32s14.3 32 32 32H192V432c0 17.7 14.3 32 32 32s32-14.3 32-32V288H400c17.7 0 32-14.3 32-32s-14.3-32-32-32H256V80z"/></svg> کاربر جدید</button>
+            </div>
+            <div id="user-form-box" style="display:none;background:var(--bg-soft);padding:15px;border-radius:8px;margin-bottom:15px;border:1px solid var(--border-color);">
+                <h5 id="user-form-title" style="margin-bottom:10px;color:var(--maroon);">افزودن کاربر</h5>
+                <input type="hidden" id="admin-user-uid">
+                <div class="form-grid">
+                    <div class="form-group"><label>نام و تخلص</label><input type="text" id="admin-user-name" autocomplete="off"></div>
+                    <div class="form-group"><label>ایمیل</label><input type="email" id="admin-user-email" dir="ltr" autocomplete="off"></div>
+                    <div class="form-group" id="pwd-group"><label>رمز عبور (حداقل ۶ کاراکتر)</label><input type="password" id="admin-user-password" dir="ltr" autocomplete="new-password"></div>
+                </div>
+                <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+                    <button class="btn-primary" onclick="saveUser()"><svg class="svg-icon" viewBox="0 0 448 512"><path d="M64 32C28.7 32 0 60.7 0 96V416c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V173.3c0-17-6.7-33.3-18.7-45.3L352 50.7C340 38.7 323.7 32 306.7 32H64zm0 96c0-17.7 14.3-32 32-32H288c17.7 0 32 14.3 32 32v64c0 17.7-14.3 32-32 32H96c-17.7 0-32-14.3-32-32V128zM224 288a64 64 0 1 1 0 128 64 64 0 1 1 0-128z"/></svg> ذخیره کاربر</button>
+                    <button class="btn-primary gray" onclick="document.getElementById('user-form-box').style.display='none'">انصراف</button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table style="min-width:100%;"><thead><tr><th>نام</th><th>ایمیل</th><th>تاریخ ایجاد</th><th>عملیات</th></tr></thead><tbody id="admin-users-body"></tbody></table>
+            </div>
         </div>
     </div>
+</div>
 
-    <script type="module" src="app.js"></script>
+<!-- ═════════ VIEW CUSTOMER MODAL ═════════ -->
+<div class="modal-overlay" id="view-modal">
+    <div class="modal-content" style="max-width:680px;">
+        <div class="modal-header"><h3 id="view-title">جزئیات مشتری</h3><button class="close-btn" onclick="closeModal('view-modal')" aria-label="بستن"><svg class="svg-icon" viewBox="0 0 384 512"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/></svg></button></div>
+        <div class="modal-body" id="view-body"></div>
+        <div class="modal-footer" style="justify-content:space-between;">
+            <div>
+                <button class="btn-primary green" onclick="exportPDF()"><svg class="svg-icon" viewBox="0 0 384 512"><path d="M64 0C28.7 0 0 28.7 0 64V448c0 35.3 28.7 64 64 64H320c35.3 0 64-28.7 64-64V160H256c-17.7 0-32-14.3-32-32V0H64zM256 0V128H384L256 0zM64 224H288c17.7 0 32 14.3 32 32s-14.3 32-32 32H64c-17.7 0-32-14.3-32-32s14.3-32 32-32zm0 96H288c17.7 0 32 14.3 32 32s-14.3 32-32 32H64c-17.7 0-32-14.3-32-32s14.3-32 32-32z"/></svg> PDF</button>
+                <button class="btn-primary" onclick="exportWord()"><svg class="svg-icon" viewBox="0 0 384 512"><path d="M64 0C28.7 0 0 28.7 0 64V448c0 35.3 28.7 64 64 64H320c35.3 0 64-28.7 64-64V160H256c-17.7 0-32-14.3-32-32V0H64zM256 0V128H384L256 0zM111 257.1l26.8 89.2 31.6-90.3H210l31.6 90.3L268.4 257c2.3-7.8 10.4-12.3 18.2-10s12.3 10.4 10 18.2l-43.8 148.4c-1.9 6.4-7.8 10.8-14.4 10.8s-12.5-4.4-14.4-10.8l-30.8-104.6-30.8 104.6c-1.9 6.4-7.8 10.8-14.4 10.8s-12.5-4.4-14.4-10.8L92.8 265.2c-2.3-7.8 2.2-15.9 10-18.2s15.9 2.2 18.2 10z"/></svg> Word</button>
+                <button class="btn-primary blue" onclick="exportCV()"><svg class="svg-icon" viewBox="0 0 448 512"><path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3C0 498.7 13.3 512 29.7 512H418.3c16.4 0 29.7-13.3 29.7-29.7C448 383.8 368.2 304 269.7 304H178.3z"/></svg> CV</button>
+            </div>
+            <div>
+                <button class="btn-primary gray" onclick="closeModal('view-modal')">بستن</button>
+                <button class="btn-primary" onclick="editFromView()"><svg class="svg-icon" viewBox="0 0 512 512"><path d="M471.6 21.7c-21.9-21.9-57.3-21.9-79.2 0L362.3 51.7l97.9 97.9 30.1-30.1c21.9-21.9 21.9-57.3 0-79.2L471.6 21.7zm-299.2 220c-6.1 6.1-10.8 13.6-13.5 21.9l-29.6 88.8c-2.9 8.6-.6 18.1 5.8 24.6s15.9 8.7 24.6 5.8l88.8-29.6c8.2-2.7 15.7-7.4 21.9-13.5L437.7 172.3 339.7 74.3 172.4 241.7zM96 64C43 64 0 107 0 160V416c0 53 43 96 96 96H352c53 0 96-43 96-96V320c0-17.7-14.3-32-32-32s-32 14.3-32 32v96c0 17.7-14.3 32-32 32H96c-17.7 0-32-14.3-32-32V160c0-17.7 14.3-32 32-32h96c17.7 0 32-14.3 32-32s-14.3-32-32-32H96z"/></svg> ویرایش</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═════════ EXPORT EXCEL MODAL ═════════ -->
+<div class="modal-overlay" id="export-modal">
+    <div class="modal-content" style="max-width:720px;">
+        <div class="modal-header"><h3>خروجی اکسل جامع</h3><button class="close-btn" onclick="closeModal('export-modal')" aria-label="بستن"><svg class="svg-icon" viewBox="0 0 384 512"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/></svg></button></div>
+        <div class="modal-body">
+            <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:12px;line-height:1.7;">گروه‌های مورد نظر را برای خروجی انتخاب کنید:</p>
+            <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center;">
+                <button class="btn-primary green" style="font-size:0.75rem;padding:6px 10px;" onclick="toggleExportAll(true)"><svg class="svg-icon" viewBox="0 0 448 512"><path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"/></svg> انتخاب همه</button>
+                <button class="btn-primary gray" style="font-size:0.75rem;padding:6px 10px;" onclick="toggleExportAll(false)"><svg class="svg-icon" viewBox="0 0 384 512"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/></svg> هیچ‌کدام</button>
+            </div>
+            <div id="export-groups" class="form-grid" style="grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-primary gray" onclick="closeModal('export-modal')">انصراف</button>
+            <button class="btn-primary green" onclick="exportExcel()"><svg class="svg-icon" viewBox="0 0 512 512"><path d="M288 32c0-17.7-14.3-32-32-32s-32 14.3-32 32V274.7l-73.4-73.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l128 128c12.5 12.5 32.8 12.5 45.3 0l128-128c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L288 274.7V32zM64 352c-35.3 0-64 28.7-64 64v32c0 35.3 28.7 64 64 64H448c35.3 0 64-28.7 64-64V416c0-35.3-28.7-64-64-64H346.5l-45.3 45.3c-25 25-65.5 25-90.5 0L165.5 352H64zM432 456a24 24 0 1 1 0-48 24 24 0 1 1 0 48z"/></svg> دانلود فایل</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═════════ CONFIRM MODAL ═════════ -->
+<div class="modal-overlay" id="confirm-modal">
+    <div class="modal-content" style="max-width:420px;">
+        <div class="modal-header"><h3 id="confirm-title">تأیید</h3><button class="close-btn" onclick="closeModal('confirm-modal')" aria-label="بستن"><svg class="svg-icon" viewBox="0 0 384 512"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/></svg></button></div>
+        <div class="modal-body"><p id="confirm-message" style="font-size:0.9rem;line-height:1.7;"></p></div>
+        <div class="modal-footer">
+            <button class="btn-primary gray" onclick="closeModal('confirm-modal')">انصراف</button>
+            <button class="btn-primary red" id="confirm-yes-btn">تأیید</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═════════ Firebase Init (همراه با index — قبل از app.js) ═════════ -->
+<script>
+(function () {
+    'use strict';
+    // Firebase Config — پروژه geo-manegment-system
+    window.GEO_FIREBASE_CONFIG = {
+        apiKey: "AIzaSyBS8YVUXHjTocsc6pdMmFWRqD_fHtuB1ag",
+        authDomain: "geo-manegment-system.firebaseapp.com",
+        databaseURL: "https://geo-manegment-system-default-rtdb.firebaseio.com",
+        projectId: "geo-manegment-system",
+        storageBucket: "geo-manegment-system.firebasestorage.app",
+        messagingSenderId: "890643009118",
+        appId: "1:890643009118:web:e83d8e25ae23c17f776ecf",
+        measurementId: "G-03NXRB9PR8"
+    };
+
+    function tryInitFirebase() {
+        if (typeof firebase === 'undefined' || !firebase.initializeApp) {
+            console.warn('[GEO] Firebase SDK هنوز لود نشده — ۵۰۰ms دیگر تلاش می‌کنم');
+            return false;
+        }
+        try {
+            if (!firebase.apps || firebase.apps.length === 0) {
+                firebase.initializeApp(window.GEO_FIREBASE_CONFIG);
+            }
+            window.GEO_FIREBASE = {
+                app: firebase.app(),
+                auth: firebase.auth(),
+                db: firebase.firestore(),
+                ready: true
+            };
+            // فعال‌سازی Persistence برای آفلاین (اختیاری، ایمن)
+            try {
+                window.GEO_FIREBASE.db.enablePersistence({ synchronizeTabs: true })
+                    .catch(function (err) {
+                        console.warn('[GEO] Firestore persistence:', err.code || err.message);
+                    });
+            } catch (e) { /* ignore */ }
+            console.log('%c✅ Firebase initialized — project: ' + window.GEO_FIREBASE_CONFIG.projectId, 'color:#2b5a45;font-weight:bold;');
+            document.dispatchEvent(new CustomEvent('geo:firebase-ready', { detail: window.GEO_FIREBASE }));
+            return true;
+        } catch (e) {
+            console.error('[GEO] Firebase init error:', e);
+            return false;
+        }
+    }
+
+    if (!tryInitFirebase()) {
+        var attempts = 0;
+        var timer = setInterval(function () {
+            attempts++;
+            if (tryInitFirebase() || attempts > 20) {
+                clearInterval(timer);
+                if (attempts > 20) {
+                    console.error('[GEO] Firebase SDK پس از ۱۰ ثانیه لود نشد — بررسی اتصال به gstatic.com');
+                }
+            }
+        }, 500);
+    }
+})();
+</script>
+
+<!-- ═════════ App Script ═════════ -->
+<script src="app.js"></script>
+
+<!-- ═════════ Fallback Checker (رفع باگ قبلی) ═════════ -->
+<script>
+    setTimeout(function () {
+        var loading = document.getElementById('loading-screen');
+        var appLoaded = (typeof window.AppState !== 'undefined') || (typeof AppState !== 'undefined');
+        if (loading && loading.style.display !== 'none' && !appLoaded) {
+            var p = loading.querySelector('p');
+            if (p) {
+                p.innerHTML = '⚠️ app.js بارگذاری نشد. F12 → Console را چک کنید.';
+                p.style.color = '#dc2626';
+                p.style.fontWeight = '800';
+            }
+        }
+    }, 2500);
+</script>
 </body>
 </html>
