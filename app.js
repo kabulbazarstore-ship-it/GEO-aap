@@ -3095,224 +3095,32 @@ Object.assign(window, {
   init
 });
 
-// ─── Auto-init with strong fallback ───────────────────────────
+// ─── Single, safe application initializer ─────────────────────
+window.AppState = AppState;
+
 function safeInit() {
   try {
     init();
-                } catch (e) {
-                console.error('[GEO] deleteUser error:', e);
-                toast('خطا در حذف: ' + (e.message || 'نامعلوم'), 'error', 6000);
-              }
-            }
-          
-        
-
-        // ═══════════════════════════════════════════════════════════════
-        // SECTION O: EVENT BINDINGS & INIT
-        // ═══════════════════════════════════════════════════════════════
-
-        function bindSecretTrigger() {
-          const el = $('secret-trigger');
-          if (!el) return;
-          let count = 0;
-          let timer = null;
-          el.addEventListener('click', () => {
-            count++;
-            if (timer) clearTimeout(timer);
-            timer = setTimeout(() => { count = 0; }, 1500);
-            if (count >= 7) {
-              count = 0;
-              openAdminPanel();
-            }
-          });
-        }
-
-        function bindEvents() {
-          const loginForm = $('login-form');
-          if (loginForm) loginForm.addEventListener('submit', onLoginSubmit);
-
-          const pwBtn = $('toggle-pw-btn');
-          if (pwBtn) pwBtn.addEventListener('click', togglePassword);
-
-          const themeBtn = $('theme-toggle-btn');
-          if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
-
-          const logoutBtn = $('logout-btn');
-          if (logoutBtn) logoutBtn.addEventListener('click', onLogout);
-
-          // Form tabs
-          $$('.form-tab').forEach(tab => {
-            tab.addEventListener('click', () => {
-              const target = tab.getAttribute('data-tab');
-              $$('.form-tab').forEach(t => t.classList.remove('active'));
-              tab.classList.add('active');
-              $$('.tab-pane').forEach(p => p.classList.remove('active'));
-              const pane = $('tab-' + target);
-              if (pane) pane.classList.add('active');
-            });
-          });
-
-          bindSecretTrigger();
-          loadUniversalNote();
-
-          // Modal overlay click-to-close
-          $$('.modal-overlay').forEach(overlay => {
-            overlay.addEventListener('click', (e) => {
-              if (e.target === overlay && overlay.id !== 'confirm-modal') {
-                overlay.classList.remove('active');
-              }
-            });
-          });
-
-          // ESC key
-          document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-              $$('.modal-overlay.active').forEach(m => {
-                if (m.id !== 'confirm-modal') m.classList.remove('active');
-              });
-            }
-          });
-
-          // Column sort
-          const tableHead = document.querySelector('#view-customers table thead tr');
-          if (tableHead) {
-            const fieldMap = ['name', 'lastName', 'father', 'mother', 'latinName',
-              'dateOfBirth', 'age', 'province', 'maritalStatus', 'militaryStatus',
-              'passport', 'passportIssueDate', 'passportExpiryDate', 'tazkira', 'codeAdab',
-              'phone', 'phone2', 'email', 'address',
-              'country', 'university', 'major', 'degree', 'semester', 'languageCert',
-              'contractNo', 'billNo', 'startDate', 'duration',
-              'total', 'paid', 'remaining',
-              'assignedEmployee', 'status', 'lastStatusUpdate', 'notes',
-              'folderName', 'customField1', 'customField2', 'customField3', 'actions'];
-            Array.from(tableHead.children).forEach((th, i) => {
-              const field = fieldMap[i];
-              if (field && field !== 'actions' && field !== 'remaining') {
-                th.style.cursor = 'pointer';
-                th.addEventListener('click', () => sortBy(field));
-              }
-            });
-          }
-        }
-
-        function registerSW() {
-          if (!('serviceWorker' in navigator)) return;
-          window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js').catch(err => {
-              console.warn('[GEO] SW registration failed:', err);
-            });
-          });
-        }
-
-        function init() {
-          console.log('🚀 GEO App initializing...');
-          try { initTheme(); } catch (e) { console.error('initTheme:', e); }
-          try { bindEvents(); } catch (e) { console.error('bindEvents:', e); }
-
-          // Wait for Firebase-ready event, or init auth directly if already ready
-          if (geoFbAvailable()) {
-            try { initAuth(); } catch (e) { console.error('initAuth:', e); }
-          } else {
-            // Listen for the geo:firebase-ready event from index.html inline script
-            document.addEventListener('geo:firebase-ready', function onReady() {
-              document.removeEventListener('geo:firebase-ready', onReady);
-              try { initAuth(); } catch (e) { console.error('initAuth (deferred):', e); }
-            });
-
-            // Also poll as fallback
-            let tries = 0;
-            const poll = setInterval(() => {
-              tries++;
-              if (geoFbAvailable()) {
-                clearInterval(poll);
-                try { initAuth(); } catch (e) { console.error('initAuth (polled):', e); }
-              } else if (tries > 20) {
-                clearInterval(poll);
-                console.error('[GEO] Firebase never became ready');
-                showLoadingError('⚠️ Firebase لود نشد — اتصال به gstatic.com را بررسی کنید');
-              }
-            }, 500);
-          }
-
-          try { registerSW(); } catch (e) {}
-          console.log('✅ GEO App ready');
-        }
-
-        // ═══════════════════════════════════════════════════════════════
-        // SECTION P: WINDOW BINDINGS & AUTO-INIT
-        // ═══════════════════════════════════════════════════════════════
-
-        Object.assign(window, {
-          // Dashboard & Finance
-          refreshDashboard, refreshFinance, refreshReports, refreshFollowup,
-          refreshAll, refreshAllCharts,
-          // Transactions
-          openTransactionModal, saveTransaction, deleteTransaction, renderTransactions,
-          populateCustomerDropdown, calculateImpact, getStoredImpact,
-          // CV Parser
-          parseToForm, parseAndSaveDirect, generateWordCV,
-          // Exports
-          openExportModal, toggleExportAll, exportExcel,
-          exportPDF, exportWord, exportCV,
-          // Tools
-          copyText, shareText,
-          saveUniversalNote, clearUniversalNote, calcKey,
-          // Backup
-          backupJSON, triggerRestore, restoreJSON, confirmClearAll,
-          // Admin
-          openAdminPanel, renderAdminUsers, openAddUserForm, saveUser,
-          editUser, deleteUser, sendUserPasswordReset,
-          // Init
-          init
-        });
-
-        // ─── Auto-init with strong fallback ───────────────────────────
-        function safeInit() {
-          try {
-            init();
-          } catch (e) {
-            console.error('[GEO] init() failed:', e);
-          }
-
-          // 3-second watchdog: force-show login if loading is stuck
-          setTimeout(function () {
-            const loading = document.getElementById('loading-screen');
-            if (loading && loading.style.display !== 'none') {
-              console.warn('[GEO] Loading stuck — forcing login screen');
-              loading.style.display = 'none';
-              const login = document.getElementById('login-screen');
-              if (login) login.style.display = 'flex';
-            }
-          }, 3000);
-        }
-
-        if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', safeInit);
-        } else {
-          safeInit();
-        }
-
-        window.init = init;
-        window.safeInit = safeInit;
-
-        console.log('%c✅ GEO app.js — Part 3/3 loaded (FINAL)', 'color:#2b5a45;font-weight:bold;font-size:13px;');
-    
+  } catch (e) {
     console.error('[GEO] init() failed:', e);
-  
-  // 3-second watchdog: force-show login if loading is stuck
+    showLoadingError('خطا در راه‌اندازی برنامه. لطفاً صفحه را دوباره بارگذاری کنید.');
+  }
+
+  // Watchdog: show login only if Firebase initialization has not completed.
   setTimeout(function () {
     const loading = document.getElementById('loading-screen');
-    if (loading && loading.style.display !== 'none') {
-      console.warn('[GEO] Loading stuck — forcing login screen');
-      loading.style.display = 'none';
-      const login = document.getElementById('login-screen');
-      if (login) login.style.display = 'flex';
+    const login = document.getElementById('login-screen');
+    const app = document.getElementById('app-container');
+    if (loading && loading.style.display !== 'none' &&
+        login && login.style.display === 'none' &&
+        app && app.style.display === 'none') {
+      showLoadingError('اتصال کامل نشد. اینترنت و تنظیمات Firebase را بررسی کنید.');
     }
-  }, 3000);
-
+  }, 10000);
+}
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', safeInit);
+  document.addEventListener('DOMContentLoaded', safeInit, { once: true });
 } else {
   safeInit();
 }
@@ -3320,4 +3128,4 @@ if (document.readyState === 'loading') {
 window.init = init;
 window.safeInit = safeInit;
 
-console.log('%c✅ GEO app.js — Part 3/3 loaded (Final: Dashboard + Tools + Admin)', 'color:#2b5a45;font-weight:bold;font-size:14px;');
+console.log('%c✅ GEO app.js loaded', 'color:#2b5a45;font-weight:bold;font-size:14px;');
