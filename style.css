@@ -573,3 +573,353 @@ html[data-theme="dark"] .btn-action.view:hover { background: rgba(74, 101, 114, 
 html[data-theme="dark"] .btn-action.edit:hover { background: rgba(165, 42, 62, 0.2); }
 html[data-theme="dark"] .btn-action.cv:hover { background: rgba(195, 160, 108, 0.15); }
 html[data-theme="dark"] .btn-action.delete:hover { background: rgba(239, 68, 68, 0.15); }
+/* ═══════════════════════════════════════════════════════════════
+   GEO FINAL CLEAN v7 — CSS (منوهای کشویی سالم و شناور)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ۱) Choices.js: ساختار منو */
+.choices {
+    position: relative !important;
+    width: 100% !important;
+    margin-bottom: 0 !important;
+}
+.choices__inner {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    min-height: 42px !important;
+    padding: 6px 12px !important;
+    background: var(--bg-input) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-sm) !important;
+    color: var(--text-main) !important;
+    font-size: 0.85rem !important;
+    box-sizing: border-box !important;
+    cursor: pointer !important;
+}
+.choices__list--single {
+    display: inline-block !important;
+    width: 100% !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+}
+
+/* ۲) منوی کشویی: پیش‌فرض مخفی، فقط وقتی Choices کلاس is-open داد نمایش داده شود */
+.choices > .choices__list--dropdown,
+.choices .choices__list--dropdown {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+
+    position: absolute !important;
+    top: calc(100% + 6px) !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-height: 280px !important;
+    overflow-y: auto !important;
+    z-index: 16000 !important;
+    margin: 0 !important;
+    padding: 4px 0 !important;
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-sizing: border-box !important;
+}
+
+/* وقتی Choices باز است (کلاس is-open روی .choices یا is-active روی لیست) */
+.choices.is-open > .choices__list--dropdown,
+.choices.is-open .choices__list--dropdown,
+.choices__list--dropdown.is-active,
+.choices__list--dropdown[aria-expanded="true"] {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+
+/* گزینه‌های داخل منو */
+.choices__list--dropdown .choices__list {
+    max-height: 272px !important;
+    overflow-y: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+.choices__list--dropdown .choices__item--selectable {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 11px 14px !important;
+    margin: 0 !important;
+    color: var(--text-main) !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    font-size: 0.85rem !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    box-sizing: border-box !important;
+}
+.choices__list--dropdown .choices__item--selectable:last-child {
+    border-bottom: none !important;
+}
+.choices__list--dropdown .choices__item--selectable.is-highlighted,
+.choices__list--dropdown .choices__item--selectable:hover {
+    background: var(--maroon-light) !important;
+    color: var(--maroon) !important;
+}
+/* فلش کوچک */
+.choices[data-type*="select-one"]::after {
+    border-color: var(--text-muted) transparent transparent transparent !important;
+    left: 12px !important;
+    right: auto !important;
+    top: 50% !important;
+    margin-top: -2px !important;
+}
+.choices[data-type*="select-one"].is-open::after {
+    border-color: transparent transparent var(--text-muted) transparent !important;
+    margin-top: -7px !important;
+}
+
+/* ۳) منوهای هدر (بیشتر و رنگ) */
+.theme-palette-menu,
+.more-nav-menu {
+    z-index: 16000 !important;
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    box-shadow: 0 16px 40px rgba(0,0,0,.35) !important;
+    border-radius: 14px !important;
+}
+.theme-palette-menu[hidden],
+.more-nav-menu[hidden] {
+    display: none !important;
+}
+
+/* ۴) نوار پایین: حذف چراغ/مخروط */
+.nav-spotlight::after {
+    display: none !important;
+    content: none !important;
+}
+
+/* ۵) ستون پدر غیرقابل انتخاب */
+#view-customers thead th.geo-father-lock {
+    pointer-events: none !important;
+    cursor: default !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    background: var(--bg-soft) !important;
+    color: var(--text-muted) !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* ۶) فیلد معرف */
+#geo-referrer-wrap { background: var(--bg-soft); border: 1px dashed var(--border-strong); border-radius: 12px; padding: 12px; margin-top: 8px; }
+#geo-referrer-wrap .referrer-row { display: flex; gap: 8px; flex-wrap: wrap; }
+#geo-referrer-wrap select, #geo-referrer-wrap input {
+    padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px;
+    background: var(--bg-input); color: var(--text-main); outline: none;
+}
+#geo-referrer-type { flex: 1; min-width: 140px; }
+#geo-referrer-name { flex: 2; min-width: 170px; }
+#geo-referrer-error { color: var(--red); font-size: 0.72rem; font-weight: 700; min-height: 14px; margin-top: 4px; }
+
+/* ۷) عملیات مشتریان */
+.geo-orig-hidden { display: none !important; }
+.geo-actions-trigger {
+    width: 32px !important; height: 32px !important; min-width: 32px !important; padding: 0 !important;
+    border-radius: 50% !important; display: inline-flex !important; align-items: center !important;
+    justify-content: center !important;
+    background: linear-gradient(135deg, var(--maroon), var(--maroon-dark)) !important;
+    color: #fff !important; border: 1px solid color-mix(in srgb, var(--maroon) 45%, transparent) !important;
+    box-shadow: 0 4px 12px rgba(var(--maroon-rgb), 0.30) !important; cursor: pointer !important;
+}
+.geo-actions-trigger svg { width: 15px !important; height: 15px !important; fill: currentColor !important; display: block !important; }
+.geo-actions-trigger:hover { filter: brightness(1.12); transform: scale(1.06); }
+
+.geo-actions-menu {
+    position: fixed; z-index: 20000; min-width: 145px; max-width: 175px; padding: 6px; border-radius: 14px;
+    background: color-mix(in srgb, var(--bg-card) 96%, transparent);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border-color); box-shadow: 0 14px 34px rgba(0,0,0,.36);
+    display: flex; flex-direction: column; gap: 5px; direction: rtl;
+}
+.geo-actions-menu button {
+    display: flex; align-items: center; gap: 7px; width: 100%; min-height: 32px; padding: 6px 8px;
+    border: none; border-radius: 9px; font-family: inherit; font-size: 11.5px; font-weight: 800;
+    color: #fff; cursor: pointer; text-align: right; transition: transform .12s ease, filter .12s ease;
+}
+.geo-actions-menu button svg { width: 14px !important; height: 14px !important; flex: 0 0 14px !important; fill: currentColor !important; display: block !important; }
+.geo-actions-menu button:hover { transform: translateX(-2px); filter: brightness(1.08); }
+.geo-act-view { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+.geo-act-edit { background: linear-gradient(135deg, #d97706, #b45309); }
+.geo-act-cv { background: linear-gradient(135deg, #059669, #047857); }
+.geo-act-info { background: linear-gradient(135deg, #7c3aed, #5b21b6); }
+.geo-act-delete { background: linear-gradient(135deg, #dc2626, #991b1b); }
+
+/* ۸) دکمه‌های مالی */
+.geo-txn-actions { display: inline-flex !important; align-items: center !important; gap: 6px !important; flex-wrap: nowrap !important; }
+.geo-txn-btn {
+    width: 32px !important; height: 32px !important; padding: 0 !important; border: none !important;
+    border-radius: 10px !important; display: inline-flex !important; align-items: center !important;
+    justify-content: center !important; cursor: pointer !important; color: #fff !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,.18) !important; transition: transform .14s ease, filter .14s ease !important;
+}
+.geo-txn-btn svg { width: 15px !important; height: 15px !important; fill: currentColor !important; display: block !important; }
+.geo-txn-btn:hover { transform: translateY(-2px) scale(1.05) !important; filter: brightness(1.1) !important; }
+.geo-txn-btn.edit { background: linear-gradient(135deg, #f59e0b, #d97706) !important; }
+.geo-txn-btn.delete { background: linear-gradient(135deg, #ef4444, #b91c1c) !important; }
+.geo-txn-btn.receipt { background: linear-gradient(135deg, #0f766e, #14b8a6) !important; }
+
+/* ۹) مودال رسید */
+#geo-receipt-modal { position: fixed; inset: 0; z-index: 26000; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.58); padding: 16px; }
+#geo-receipt-modal.open { display: flex; }
+.geo-receipt-card { background: #fff; color: #111827; width: 100%; max-width: 390px; border-radius: 18px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.45); font-family: 'Vazirmatn', Tahoma, sans-serif; direction: rtl; }
+#geo-receipt-print-area { background: #fff; color: #111827; padding: 14px; }
+.geo-receipt-paper { background: #fdfdfd; border-top: 5px dashed #d1d5db; border-bottom: 5px dashed #d1d5db; padding: 16px 14px; box-shadow: inset 0 0 0 1px #e5e7eb; }
+.geo-receipt-head { text-align: center; border-bottom: 1px dashed #9ca3af; padding-bottom: 10px; }
+.geo-receipt-head img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; margin: 0 auto 6px; border: 2px solid #c3a06c; background: #fff; }
+.geo-receipt-title { font-weight: 800; font-size: 15px; color: #111827; }
+.geo-receipt-sub { font-size: 11px; color: #4b5563; margin-top: 3px; line-height: 1.5; }
+.geo-receipt-amount { text-align: center; font-size: 22px; font-weight: 900; margin: 12px 0 8px; color: #111827; }
+.geo-receipt-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 6px 0; border-bottom: 1px dotted #d1d5db; }
+.geo-receipt-row span:first-child { color: #6b7280; white-space: nowrap; }
+.geo-receipt-row strong { text-align: left; font-weight: 700; }
+.geo-receipt-barcode { display: flex; justify-content: center; align-items: stretch; gap: 2px; height: 38px; margin: 14px 0 4px; }
+.geo-receipt-barcode i { display: block; background: #111827; width: 2px; }
+.geo-receipt-ref { text-align: center; font-size: 10px; color: #6b7280; }
+.geo-receipt-actions { display: flex; gap: 10px; padding: 14px; background: #f3f4f6; }
+.geo-receipt-actions button { flex: 1; padding: 11px 10px; border-radius: 10px; border: none; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; }
+.geo-receipt-btn-print { background: #0f766e; color: #fff; }
+.geo-receipt-btn-close { background: #e5e7eb; color: #111827; }
+@media print {
+    body * { visibility: hidden !important; }
+    #geo-receipt-print-area, #geo-receipt-print-area * { visibility: visible !important; }
+    #geo-receipt-print-area { position: fixed !important; left: 0 !important; top: 0 !important; width: 100% !important; padding: 10mm !important; background: #fff !important; color: #000 !important; box-shadow: none !important; display: block !important; }
+    #geo-receipt-modal { background: transparent !important; padding: 0 !important; }
+    .geo-receipt-actions { display: none !important; }
+}
+
+/* ۱۰) مودال اطلاعات مشتری */
+#geo-customer-info-modal { position: fixed; inset: 0; z-index: 25000; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); backdrop-filter: blur(6px); padding: 16px; }
+#geo-customer-info-modal.open { display: flex; }
+.geo-info-card { width: 100%; max-width: 520px; max-height: 88vh; display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: 0 26px 70px rgba(0,0,0,.55); direction: rtl; }
+.geo-info-header { background: linear-gradient(135deg, var(--maroon), var(--maroon-dark)); color: #fff; padding: 15px 18px; display: flex; justify-content: space-between; align-items: center; }
+.geo-info-header h3 { font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.geo-info-close { background: rgba(255,255,255,.16); border: none; color: #fff; width: 34px; height: 34px; border-radius: 10px; font-size: 16px; cursor: pointer; }
+.geo-info-body { padding: 16px; overflow-y: auto; background: var(--bg-soft); }
+.geo-info-text { margin: 0; padding: 14px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; font-family: 'Vazirmatn', Tahoma, sans-serif; font-size: 13px; line-height: 2; white-space: pre-wrap; word-break: break-word; color: var(--text-main); user-select: text; -webkit-user-select: text; }
+.geo-info-actions { display: flex; gap: 10px; padding: 14px; background: var(--bg-card); border-top: 1px solid var(--border-color); flex-wrap: wrap; }
+.geo-info-actions button { flex: 1; min-width: 120px; padding: 11px 14px; border-radius: 12px; border: none; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.geo-info-copy { background: linear-gradient(135deg, #059669, #047857); color: #fff; }
+.geo-info-wa { background: linear-gradient(135deg, #25D366, #128C7E); color: #fff; }
+.geo-info-close-btn { background: var(--bg-soft); color: var(--text-main); border: 1px solid var(--border-color) !important; }
+/* ═══════════════════════════════════════════════════════════════
+   GEO FIX v8 — Nav Bubble Center + Finance Actions Always Visible
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ۱) مخفی کردن کامل اسپات‌لایت قدیمی که در RTL جابه‌جا می‌شد */
+#nav-spotlight,
+.nav-spotlight,
+.nav-spotlight::before,
+.nav-spotlight::after {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    content: none !important;
+}
+
+/* ۲) خودِ آیتم فعال به شکل حباب شیشه‌ای دقیقاً در مرکز */
+.bottom-nav {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 4px !important;
+    padding: 6px 8px !important;
+}
+.nav-item {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    gap: 2px !important;
+    min-height: 50px !important;
+    padding: 5px 8px !important;
+    border-radius: 999px !important;
+    border: 1.5px solid transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transition: background .2s ease, border-color .2s ease, color .2s ease !important;
+    flex: 1 1 0 !important;
+}
+.nav-item .svg-icon {
+    display: block !important;
+    margin: 0 auto !important;
+    width: 1.35em !important;
+    height: 1.35em !important;
+    filter: none !important;
+    drop-shadow: none !important;
+}
+.nav-item.active {
+    background: color-mix(in srgb, var(--maroon) 15%, rgba(255,255,255,0.65)) !important;
+    border-color: color-mix(in srgb, var(--maroon) 40%, transparent) !important;
+    color: var(--maroon) !important;
+    box-shadow: 0 4px 14px rgba(var(--maroon-rgb), 0.20), inset 0 1px 0 rgba(255,255,255,0.55) !important;
+    transform: none !important;
+}
+html[data-theme="dark"] .nav-item.active {
+    background: color-mix(in srgb, var(--maroon) 28%, rgba(255,255,255,0.08)) !important;
+    border-color: color-mix(in srgb, var(--maroon) 55%, transparent) !important;
+}
+.nav-item.active .svg-icon {
+    filter: none !important;
+    color: var(--maroon) !important;
+}
+
+/* ۳) تضمین نمایش دکمه‌های امور مالی */
+.geo-txn-actions {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+}
+.geo-txn-btn {
+    width: 32px !important;
+    height: 32px !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 10px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    color: #fff !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,.18) !important;
+}
+.geo-txn-btn svg {
+    width: 15px !important;
+    height: 15px !important;
+    fill: currentColor !important;
+    display: block !important;
+}
+.geo-txn-btn.edit { background: linear-gradient(135deg, #f59e0b, #d97706) !important; }
+.geo-txn-btn.delete { background: linear-gradient(135deg, #ef4444, #b91c1c) !important; }
+.geo-txn-btn.receipt { background: linear-gradient(135deg, #0f766e, #14b8a6) !important; }

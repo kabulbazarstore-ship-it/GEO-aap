@@ -28,6 +28,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js" defer></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css">
     <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer onerror="this.onerror=null;var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js';document.head.appendChild(s);"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
@@ -840,6 +841,1181 @@
             }
         }
     }, 2500);
+</script>
+  <!-- ═══════════════════════════════════════════════════════════════
+     GEO FINAL CLEAN v6 — Single Script
+     ═══════════════════════════════════════════════════════════════ -->
+<div id="geo-customer-info-modal" role="dialog" aria-modal="true" aria-label="اطلاعات مشتری">
+  <div class="geo-info-card">
+    <div class="geo-info-header">
+      <h3>📋 اطلاعات کامل مشتری</h3>
+      <button type="button" class="geo-info-close" id="geo-info-close-x">✕</button>
+    </div>
+    <div class="geo-info-body">
+      <pre class="geo-info-text" id="geo-info-text">—</pre>
+    </div>
+    <div class="geo-info-actions">
+      <button type="button" class="geo-info-copy" id="geo-info-copy-btn">📋 کپی همه اطلاعات</button>
+      <button type="button" class="geo-info-wa" id="geo-info-wa-btn">💬 ارسال در واتساپ</button>
+      <button type="button" class="geo-info-close-btn" id="geo-info-close-btn">بستن</button>
+    </div>
+  </div>
+</div>
+
+<script id="geo-final-clean-v6">
+(function () {
+  'use strict';
+
+  var SVG = {
+    dots: '<svg viewBox="0 0 448 512"><path d="M8 256a56 56 0 1 1 112 0 56 56 0 1 1 -112 0zm160 0a56 56 0 1 1 112 0 56 56 0 1 1 -112 0zm216-56a56 56 0 1 1 0 112 56 56 0 1 1 0-112z"/></svg>',
+    eye: '<svg viewBox="0 0 576 512"><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM288 384c-70.7 0-128-57.3-128-128s57.3-128 128-128s128 57.3 128 128s-57.3 128-128 128zm0-192a64 64 0 1 0 0 128 64 64 0 1 0 0-128z"/></svg>',
+    pencil: '<svg viewBox="0 0 512 512"><path d="M471.6 21.7c-21.9-21.9-57.3-21.9-79.2 0L362.3 51.7l97.9 97.9 30.1-30.1c21.9-21.9 21.9-57.3 0-79.2L471.6 21.7zm-299.2 220c-6.1 6.1-10.8 13.6-13.5 21.9l-29.6 88.8c-2.9 8.6-.6 18.1 5.8 24.6s15.9 8.7 24.6 5.8l88.8-29.6c8.2-2.7 15.7-7.4 21.9-13.5L437.7 172.3 339.7 74.3 172.4 241.7z"/></svg>',
+    file: '<svg viewBox="0 0 384 512"><path d="M64 0C28.7 0 0 28.7 0 64V448c0 35.3 28.7 64 64 64H320c35.3 0 64-28.7 64-64V160H256c-17.7 0-32-14.3-32-32V0H64zM256 0V128H384L256 0zM96 224c0-17.7 14.3-32 32-32H256c17.7 0 32 14.3 32 32s-14.3 32-32 32H128c-17.7 0-32-14.3-32-32zm0 96c0-17.7 14.3-32 32-32H256c17.7 0 32 14.3 32 32s-14.3 32-32 32H128c-17.7 0-32-14.3-32-32z"/></svg>',
+    clipboard: '<svg viewBox="0 0 384 512"><path d="M192 0c-41.8 0-77.4 26.7-90.5 64H64C28.7 64 0 92.7 0 128V448c0 35.3 28.7 64 64 64H320c35.3 0 64-28.7 64-64V128c0-35.3-28.7-64-64-64H282.5C269.4 26.7 233.8 0 192 0zm0 64a32 32 0 1 1 0 64 32 32 0 1 1 0-64zM72 272a24 24 0 1 1 48 0 24 24 0 1 1 -48 0zm104-16H304c8.8 0 16 7.2 16 16s-7.2 16-16 16H176c-8.8 0-16-7.2-16-16s7.2-16 16-16z"/></svg>',
+    trash: '<svg viewBox="0 0 448 512"><path d="M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32s-14.3-32-32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z"/></svg>',
+    receipt: '<svg viewBox="0 0 384 512"><path d="M14 0C6.3 0 0 6.3 0 14V498c0 6.8 8 10.4 13.2 6L64 464l50.8 40c3.8 3 9.4 3 13.2 0L179 464l50.8 40c3.8 3 9.4 3 13.2 0L294 464l50.8 40c5.2 4.4 13.2 .8 13.2-6V14c0-7.7-6.3-14-14-14H14zm58 104H312c8.8 0 16 7.2 16 16s-7.2 16-16 16H72c-8.8 0-16-7.2-16-16s7.2-16 16-16zm0 80H312c8.8 0 16 7.2 16 16s-7.2 16-16 16H72c-8.8 0-16-7.2-16-16s7.2-16 16-16zm0 80H240c8.8 0 16 7.2 16 16s-7.2 16-16 16H72c-8.8 0-16-7.2-16-16s7.2-16 16-16z"/></svg>'
+  };
+
+  /* ۱) حذف چراغ نوار پایین (خود CSS کافی است ولی این هم مطمئنی) */
+  function hideBeam() {
+    var style = document.getElementById('geo-beam-hide') || document.createElement('style');
+    style.id = 'geo-beam-hide';
+    style.textContent = '.nav-spotlight::after { display: none !important; content: none !important; }';
+    if (!style.parentNode) document.head.appendChild(style);
+  }
+
+  /* ۲) Choices: فقط بستن بقیه هنگام باز شدن (بدون دست زدن به display) */
+  function closeOtherChoices(except) {
+    document.querySelectorAll('.choices.is-open').forEach(function (el) {
+      if (el === except) return;
+      el.classList.remove('is-open');
+      el.querySelectorAll('.choices__list--dropdown.is-active').forEach(function (dd) {
+        dd.classList.remove('is-active');
+      });
+    });
+  }
+  function closeAllChoices() { closeOtherChoices(null); }
+
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var current = t.closest('.choices');
+/* ۲) مدیریت سالم منوهای کشویی Choices و منوهای هدر */
+function closeAllHeaderMenus() {
+  var mm = document.getElementById('more-nav-menu');
+  var mb = document.getElementById('nav-more');
+  if (mm) mm.hidden = true;
+  if (mb) mb.setAttribute('aria-expanded', 'false');
+  var pm = document.getElementById('theme-palette-menu');
+  var pb = document.getElementById('theme-palette-btn');
+  if (pm) pm.hidden = true;
+  if (pb) pb.setAttribute('aria-expanded', 'false');
+}
+
+/* بستن تمیز همه Choicesها بدون دست‌کاری مستقیم کلاس‌ها:
+   یک کلیک بیرونی روی documentElement می‌فرستیم تا خود Choices.js همه را ببندد */
+function cleanCloseAllChoices() {
+  if (document.querySelector('.choices.is-open')) {
+    document.documentElement.dispatchEvent(new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      view: window
+    }));
+  }
+}
+
+document.addEventListener('pointerdown', function (e) {
+  var t = e.target;
+  if (!t || !t.closest) return;
+
+  // اگر روی یک Choices کلیک شد، بقیه Choicesها را تمیز ببند
+  if (t.closest('.choices')) {
+    cleanCloseAllChoices();
+    closeAllHeaderMenus();
+    return;
+  }
+
+  // اگر روی منوی «بیشتر» یا «رنگ» کلیک شد، Choicesها را ببند
+  if (t.closest('#nav-more') || t.closest('#theme-palette-btn') ||
+      t.closest('#more-nav-menu') || t.closest('#theme-palette-menu')) {
+    cleanCloseAllChoices();
+    return;
+  }
+
+  // کلیک بیرون: Choices را ببند (خود Choices هم هندل می‌کند)
+  closeAllHeaderMenus();
+}, true);
+
+document.addEventListener('click', function (e) {
+  var t = e.target;
+  if (!t || !t.closest) return;
+
+  // با انتخاب گزینه در Choices، مطمئن شو منو بسته می‌شود
+  if (t.closest('.choices__item--selectable')) {
+    setTimeout(function () {
+      var root = t.closest('.choices');
+      if (root && root.classList.contains('is-open')) {
+        cleanCloseAllChoices();
+      }
+    }, 30);
+  }
+
+  // انتخاب از منوهای هدر
+  if (t.closest('.more-nav-option') || t.closest('[data-palette-choice]')) {
+    setTimeout(closeAllHeaderMenus, 30);
+  }
+});
+
+document.addEventListener('change', function (e) {
+  if (e.target && e.target.tagName === 'SELECT') {
+    setTimeout(function () {
+      if (document.querySelector('.choices.is-open')) cleanCloseAllChoices();
+    }, 30);
+  }
+}, true);
+
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') {
+    cleanCloseAllChoices();
+    closeAllHeaderMenus();
+    if (typeof closeActionsMenu === 'function') closeActionsMenu();
+  }
+});
+
+  /* ۴) فیلد معرف */
+  var REF_KEY = 'geo_customer_referrers_v1';
+  function getRefStore() { try { return JSON.parse(localStorage.getItem(REF_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function saveRefStore(m) { try { localStorage.setItem(REF_KEY, JSON.stringify(m)); } catch (e) {} }
+  function makeKey(n, p, ph) { return [n || '', p || '', ph || ''].join('|').trim().toLowerCase(); }
+
+  function getVisibleCustomerModal() {
+    var modals = document.querySelectorAll('.modal-overlay.active .modal-content, .modal.active .modal-content');
+    for (var i = 0; i < modals.length; i++) {
+      var m = modals[i];
+      if (m.querySelector('#geo-referrer-wrap')) return m;
+      if (m.querySelector('#edit-name') || (m.textContent || '').indexOf('ثبت مشتری جدید') !== -1) return m;
+    }
+    return null;
+  }
+  function getCustomerId(modal) {
+    if (!modal) return '';
+    var el = modal.querySelector('#edit-id, #customer-id, input[name="id"]');
+    return el && el.value ? el.value : '';
+  }
+  function injectReferrerField() {
+    var modal = getVisibleCustomerModal();
+    if (!modal) return;
+    if (modal.querySelector('#geo-referrer-wrap')) { prefillReferrer(modal); return; }
+    var grid = modal.querySelector('.tab-pane.active .form-grid') || modal.querySelector('.form-grid');
+    if (!grid) return;
+    var wrap = document.createElement('div');
+    wrap.id = 'geo-referrer-wrap';
+    wrap.className = 'form-group full';
+    wrap.innerHTML =
+      '<label>معرف مشتری <span class="req">*</span></label>' +
+      '<div class="referrer-row">' +
+        '<select id="geo-referrer-type">' +
+          '<option value="">انتخاب نوع معرف...</option>' +
+          '<option value="person">معرف شخصی</option>' +
+          '<option value="company">شرکت / مؤسسه</option>' +
+          '<option value="direct">بدون معرف (مستقیم)</option>' +
+        '</select>' +
+        '<input type="text" id="geo-referrer-name" placeholder="ابتدا نوع معرف را انتخاب کنید...">' +
+      '</div>' +
+      '<div id="geo-referrer-error" class="form-error"></div>';
+    grid.appendChild(wrap);
+    var typeEl = wrap.querySelector('#geo-referrer-type');
+    var nameEl = wrap.querySelector('#geo-referrer-name');
+    var errEl = wrap.querySelector('#geo-referrer-error');
+    function sync() {
+      var v = typeEl.value;
+      if (v === 'company') { nameEl.disabled = false; nameEl.placeholder = 'نام شرکت یا مؤسسه معرف را بنویسید...'; }
+      else if (v === 'person') { nameEl.disabled = false; nameEl.placeholder = 'نام شخص معرف را بنویسید...'; }
+      else if (v === 'direct') { nameEl.value = ''; nameEl.disabled = true; nameEl.placeholder = 'نیاز به نام معرف نیست'; }
+      else { nameEl.disabled = false; nameEl.placeholder = 'ابتدا نوع معرف را انتخاب کنید...'; }
+      errEl.textContent = '';
+    }
+    typeEl.addEventListener('change', function () { sync(); if (typeEl.value === 'person' || typeEl.value === 'company') nameEl.focus(); });
+    nameEl.addEventListener('input', function () { errEl.textContent = ''; });
+    sync();
+    prefillReferrer(modal);
+  }
+  function prefillReferrer(modal) {
+    var typeEl = modal.querySelector('#geo-referrer-type'), nameEl = modal.querySelector('#geo-referrer-name');
+    if (!typeEl || !nameEl) return;
+    var id = getCustomerId(modal), ref = null, store = getRefStore();
+    if (id && store[id]) ref = store[id];
+    if (!ref && id && window.AppState && Array.isArray(window.AppState.customers)) {
+      var c = window.AppState.customers.find(function (x) { return String(x.id || x._id) === String(id); });
+      if (c) ref = { type: c.referrerType || '', name: c.referrerName || c.referrer || '' };
+    }
+    if (ref) {
+      if (ref.type) typeEl.value = ref.type;
+      if (ref.name) nameEl.value = ref.name;
+      if (ref.type === 'company') nameEl.placeholder = 'نام شرکت یا مؤسسه معرف را بنویسید...';
+      else if (ref.type === 'person') nameEl.placeholder = 'نام شخص معرف را بنویسید...';
+      else if (ref.type === 'direct') { nameEl.value = ''; nameEl.disabled = true; nameEl.placeholder = 'نیاز به نام معرف نیست'; }
+    }
+  }
+  function validateReferrer(modal) {
+    var typeEl = modal.querySelector('#geo-referrer-type'), nameEl = modal.querySelector('#geo-referrer-name'), errEl = modal.querySelector('#geo-referrer-error');
+    if (!typeEl || !nameEl || !errEl) return true;
+    var type = typeEl.value, name = nameEl.value.trim();
+    if ((type === 'person' || type === 'company') && !name) {
+      errEl.textContent = type === 'company' ? 'نام شرکت یا مؤسسه معرف الزامی است.' : 'نام شخص معرف الزامی است.';
+      nameEl.focus(); return false;
+    }
+    if (name && !type) { errEl.textContent = 'لطفاً نوع معرف (شخصی یا شرکت) را انتخاب کنید.'; typeEl.focus(); return false; }
+    errEl.textContent = ''; return true;
+  }
+  function saveReferrerAfter(modal) {
+    var typeEl = modal.querySelector('#geo-referrer-type'), nameEl = modal.querySelector('#geo-referrer-name');
+    if (!typeEl || !nameEl) return;
+    var type = typeEl.value, name = nameEl.value.trim();
+    if (!type && !name) return;
+    var id = getCustomerId(modal), store = getRefStore();
+    var nameInput = modal.querySelector('#e-name, input[name="name"]');
+    var passInput = modal.querySelector('#e-passport, input[name="passport"]');
+    var phoneInput = modal.querySelector('#e-phone, input[name="phone"]');
+    var key = id || makeKey(nameInput ? nameInput.value.trim() : '', passInput ? passInput.value.trim() : '', phoneInput ? phoneInput.value.trim() : '');
+    if (key) { store[key] = { type: type, name: name }; saveRefStore(store); }
+    setTimeout(function () {
+      try {
+        if (typeof window.geoFbDb !== 'function') return;
+        var db = window.geoFbDb(); if (!db) return;
+        var targetId = id;
+        if (!targetId && window.AppState && Array.isArray(window.AppState.customers)) {
+          var list = window.AppState.customers, latest = list[list.length - 1];
+          var n = nameInput ? nameInput.value.trim() : '', p = passInput ? passInput.value.trim() : '', ph = phoneInput ? phoneInput.value.trim() : '';
+          if (n || p || ph) {
+            latest = list.find(function (c) {
+              return (n && (c.name || '').trim() === n && (!p || (c.passport || '').trim() === p)) || (p && (c.passport || '').trim() === p) || (ph && (c.phone1 || c.phone || '').trim() === ph);
+            }) || latest;
+          }
+          if (latest && (latest.id || latest._id)) targetId = latest.id || latest._id;
+        }
+        if (targetId) {
+          db.collection('customers').doc(String(targetId)).update({
+            referrerType: type, referrerName: name,
+            referrer: name ? (name + (type === 'company' ? ' (شرکت)' : type === 'person' ? ' (شخصی)' : '')) : ''
+          }).catch(function () {});
+        }
+      } catch (e) {}
+    }, 800);
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button, .btn-primary') : null;
+    if (!btn) return;
+    var modal = btn.closest('.modal-content, .modal');
+    if (!modal || !modal.querySelector('#geo-referrer-wrap')) return;
+    var txt = (btn.textContent || '').trim();
+    if (txt.indexOf('ذخیره') !== -1 || txt.indexOf('ثبت') !== -1) {
+      if (!validateReferrer(modal)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      saveReferrerAfter(modal);
+    }
+  }, true);
+
+  /* ۵) منوی عملیات مشتریان */
+  var activeMenu = null, activeTrigger = null;
+  function closeActionsMenu() {
+    if (activeMenu && activeMenu.parentNode) activeMenu.parentNode.removeChild(activeMenu);
+    activeMenu = null; activeTrigger = null;
+  }
+  document.addEventListener('pointerdown', function (e) {
+    if (activeMenu && e.target && e.target.closest && !e.target.closest('.geo-actions-menu') && !e.target.closest('.geo-actions-trigger')) closeActionsMenu();
+  }, true);
+  window.addEventListener('resize', closeActionsMenu);
+  window.addEventListener('scroll', closeActionsMenu, true);
+
+  function findCustomerForRow(tr) {
+    var tbody = tr.parentElement; if (!tbody) return null;
+    var idx = Array.prototype.indexOf.call(tbody.children, tr);
+    var tds = tr.querySelectorAll('td');
+    var rowName = tds[0] ? tds[0].innerText.trim() : '';
+    var rowLast = tds[1] ? tds[1].innerText.trim() : '';
+    var rowPass = '';
+    tds.forEach(function (td) { var v = td.innerText.trim(); if (/^[A-Za-z]\d{6,}/.test(v)) rowPass = v; });
+    var list = (window.AppState && Array.isArray(window.AppState.customers)) ? window.AppState.customers : [];
+    if (rowPass) { var bp = list.find(function (c) { return (c.passport || '').trim() === rowPass; }); if (bp) return bp; }
+    if (rowName) {
+      var bn = list.find(function (c) { return ((c.name || '').trim() === rowName) && (!rowLast || (c.lastName || c.surname || c.takhallos || '').trim() === rowLast); });
+      if (bn) return bn;
+      var bno = list.find(function (c) { return (c.name || '').trim() === rowName; });
+      if (bno) return bno;
+    }
+    return idx >= 0 && list[idx] ? list[idx] : null;
+  }
+  function buildInfoText(tr) {
+    var customer = findCustomerForRow(tr);
+    var headers = [];
+    var thead = document.querySelector('#view-customers thead');
+    if (thead) thead.querySelectorAll('th').forEach(function (th) { headers.push((th.textContent || '').trim()); });
+    var tds = tr.querySelectorAll('td'), info = {};
+    tds.forEach(function (td, i) {
+      if (i === tds.length - 1) return;
+      var label = headers[i] || ('فیلد ' + (i + 1));
+      var val = td.innerText.trim();
+      if (val && val !== '—' && val !== '-') info[label] = val;
+    });
+    if (customer) {
+      var fn = [customer.name, customer.lastName || customer.surname || customer.takhallos].filter(Boolean).join(' ').trim();
+      if (fn) info['نام کامل'] = fn;
+      if (customer.passport) info['پاسپورت'] = customer.passport;
+      if (customer.phone1 || customer.phone) info['تماس'] = customer.phone1 || customer.phone;
+      if (customer.whatsapp) info['واتساپ'] = customer.whatsapp;
+    }
+    var store = getRefStore(), id = customer && (customer.id || customer._id), ref = id && store[id] ? store[id] : null;
+    if (!ref && customer) ref = { type: customer.referrerType || '', name: customer.referrerName || customer.referrer || '' };
+    if (ref && ref.name) { var tt = ref.type === 'company' ? 'شرکت' : ref.type === 'person' ? 'شخصی' : ''; info['معرف'] = ref.name + (tt ? ' (' + tt + ')' : ''); }
+    var lines = ['📋 مشخصات کامل مشتری', 'دفتر فرصت‌های تحصیلی غرجستان (GEO)', '━━━━━━━━━━━━━━━━━━━━━━'];
+    var order = ['نام کامل','نام','تخلص','پدر','مادر','لاتین','تولد','سن','ولایت','تأهل','وظیفه','پاسپورت','صدور','انقضا','تذکره','کد ادب','تماس ۱','تماس ۲','تماس','واتساپ','ایمیل','آدرس','کشور','دانشگاه','رشته','مقطع','سمستر','زبان','قرارداد','نمبر بل','شروع','مدت/پایان','کل مبلغ','پرداختی','باقی','کارمند','وضعیت','آخرین تغییر','معرف','توضیحات','فیلد ۱','فیلد ۲','فیلد ۳'];
+    var used = {};
+    order.forEach(function (k) { if (info[k] && !used[k]) { lines.push('🔹 ' + k + ': ' + info[k]); used[k] = true; } });
+    Object.keys(info).forEach(function (k) { if (!used[k] && info[k]) lines.push('🔹 ' + k + ': ' + info[k]); });
+    lines.push('━━━━━━━━━━━━━━━━━━━━━━', '📅 ' + new Date().toLocaleString('fa-AF'));
+    return { text: lines.join('\n'), customer: customer, info: info };
+  }
+  var currentInfoText = '', currentInfoPhone = '';
+  function openInfoModal(tr) {
+    var res = buildInfoText(tr);
+    currentInfoText = res.text;
+    var phone = '';
+    if (res.customer) phone = res.customer.whatsapp || res.customer.phone1 || res.customer.phone || '';
+    if (!phone) phone = res.info['واتساپ'] || res.info['تماس ۱'] || res.info['تماس'] || '';
+    phone = String(phone).replace(/[^\d+]/g, '');
+    if (phone.indexOf('0') === 0) phone = '93' + phone.slice(1);
+    currentInfoPhone = phone;
+    var modal = document.getElementById('geo-customer-info-modal'), pre = document.getElementById('geo-info-text');
+    if (pre) pre.textContent = res.text;
+    if (modal) modal.classList.add('open');
+  }
+  function copyText(text) {
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        if (window.toast) toast('اطلاعات مشتری کپی شد ✓', 'success');
+        var b = document.getElementById('geo-info-copy-btn');
+        if (b) { b.textContent = '✓ کپی شد'; setTimeout(function () { b.textContent = '📋 کپی همه اطلاعات'; }, 1800); }
+      }).catch(function () { fallbackCopy(text); });
+    } else fallbackCopy(text);
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); if (window.toast) toast('اطلاعات مشتری کپی شد ✓', 'success'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  function openActionsMenu(trigger, orig, tr) {
+    closeActionsMenu();
+    var menu = document.createElement('div');
+    menu.className = 'geo-actions-menu';
+    var items = [
+      { cls: 'geo-act-view', svg: SVG.eye, label: 'مشاهده جزئیات', fn: function () { if (orig.view) orig.view.click(); } },
+      { cls: 'geo-act-edit', svg: SVG.pencil, label: 'ویرایش اطلاعات', fn: function () { if (orig.edit) orig.edit.click(); } },
+      { cls: 'geo-act-cv', svg: SVG.file, label: 'پروفایل / CV', fn: function () { if (orig.cv) orig.cv.click(); } },
+      { cls: 'geo-act-info', svg: SVG.clipboard, label: 'نمایش و کپی اطلاعات', fn: function () { openInfoModal(tr); } },
+      { cls: 'geo-act-delete', svg: SVG.trash, label: 'حذف مشتری', fn: function () { if (orig.del) orig.del.click(); } }
+    ];
+    items.forEach(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = it.cls;
+      b.innerHTML = it.svg + '<span>' + it.label + '</span>';
+      b.addEventListener('click', function (ev) { ev.stopPropagation(); closeActionsMenu(); it.fn(); });
+      menu.appendChild(b);
+    });
+    document.body.appendChild(menu);
+    activeMenu = menu; activeTrigger = trigger;
+    var rect = trigger.getBoundingClientRect();
+    var mw = menu.offsetWidth || 155, mh = menu.offsetHeight || 200;
+    var left = rect.left - mw - 8;
+    if (left < 8) left = 8;
+    var top = rect.top;
+    var nav = document.querySelector('.bottom-nav');
+    var navH = nav ? nav.getBoundingClientRect().height + 24 : 100;
+    var maxTop = window.innerHeight - mh - navH;
+    if (top > maxTop) top = maxTop;
+    if (top < 12) top = 12;
+    menu.style.left = Math.max(8, left) + 'px';
+    menu.style.top = top + 'px';
+  }
+  function enhanceCustomerActions() {
+    var tbody = document.getElementById('table-body'); if (!tbody) return;
+    tbody.querySelectorAll('tr').forEach(function (tr) {
+      var tds = tr.querySelectorAll('td'); if (!tds.length) return;
+      var td = tds[tds.length - 1];
+      if (!td || td.querySelector('.geo-actions-trigger')) return;
+      var btns = Array.prototype.slice.call(td.querySelectorAll('button, a, [onclick]')).filter(function (el) {
+        return !el.classList.contains('geo-actions-trigger');
+      });
+      var orig = { view: null, edit: null, cv: null, del: null };
+      btns.forEach(function (b) {
+        var s = ((b.className || '') + ' ' + (b.getAttribute('onclick') || '') + ' ' + (b.title || '') + ' ' + (b.textContent || '')).toLowerCase();
+        if (!orig.del && (s.indexOf('delete') !== -1 || s.indexOf('حذف') !== -1)) orig.del = b;
+        else if (!orig.cv && (s.indexOf('cv') !== -1 || s.indexOf('word') !== -1 || s.indexOf('رزومه') !== -1 || s.indexOf('پروفایل') !== -1)) orig.cv = b;
+        else if (!orig.edit && (s.indexOf('edit') !== -1 || s.indexOf('ویرایش') !== -1)) orig.edit = b;
+        else if (!orig.view && (s.indexOf('view') !== -1 || s.indexOf('مشاهده') !== -1 || s.indexOf('detail') !== -1)) orig.view = b;
+      });
+      if (btns.length >= 4) {
+        if (!orig.view) orig.view = btns[0];
+        if (!orig.edit) orig.edit = btns[1];
+        if (!orig.cv) orig.cv = btns[2];
+        if (!orig.del) orig.del = btns[3];
+      } else {
+        if (!orig.view && btns[0]) orig.view = btns[0];
+        if (!orig.edit && btns[1]) orig.edit = btns[1];
+        if (!orig.cv && btns[2]) orig.cv = btns[2];
+        if (!orig.del && btns[3]) orig.del = btns[3];
+      }
+      btns.forEach(function (b) { b.classList.add('geo-orig-hidden'); b.style.display = 'none'; });
+      var trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'geo-actions-trigger';
+      trigger.title = 'عملیات';
+      trigger.setAttribute('aria-label', 'عملیات');
+      trigger.innerHTML = SVG.dots;
+      trigger.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (activeTrigger === trigger && activeMenu) { closeActionsMenu(); return; }
+        openActionsMenu(trigger, orig, tr);
+      });
+      td.appendChild(trigger);
+    });
+  }
+
+  /* ۶) امور مالی: دکمه‌های SVG + رسید */
+  function ensureReceiptModal() {
+    if (document.getElementById('geo-receipt-modal')) return;
+    var d = document.createElement('div');
+    d.id = 'geo-receipt-modal';
+    d.setAttribute('role', 'dialog');
+    d.setAttribute('aria-modal', 'true');
+    d.innerHTML =
+      '<div class="geo-receipt-card">' +
+        '<div id="geo-receipt-print-area">' +
+          '<div class="geo-receipt-paper">' +
+            '<div class="geo-receipt-head">' +
+              '<img src="icon-192.png" alt="GEO">' +
+              '<div class="geo-receipt-title">فرصت‌های تحصیلی غرجستان (GEO)</div>' +
+              '<div class="geo-receipt-sub">کابل، دشت برچی، ایستگاه قلعه نو، روبروی تالار بهار سراب، مارکیت نبوت، منزل ۳، دفتر ۵<br>تماس: 0784030240</div>' +
+            '</div>' +
+            '<div class="geo-receipt-amount" id="geo-receipt-amount">—</div>' +
+            '<div class="geo-receipt-row"><span>شماره رسید</span><strong id="geo-receipt-no">—</strong></div>' +
+            '<div class="geo-receipt-row"><span>تاریخ و ساعت</span><strong id="geo-receipt-date">—</strong></div>' +
+            '<div class="geo-receipt-row"><span>نوع تراکنش</span><strong id="geo-receipt-type">—</strong></div>' +
+            '<div class="geo-receipt-row"><span>پرداخت‌کننده</span><strong id="geo-receipt-payer">—</strong></div>' +
+            '<div class="geo-receipt-row"><span>دریافت‌کننده</span><strong id="geo-receipt-payee">—</strong></div>' +
+            '<div class="geo-receipt-row"><span>بابت</span><strong id="geo-receipt-purpose">—</strong></div>' +
+            '<div class="geo-receipt-barcode" id="geo-receipt-barcode"></div>' +
+            '<div class="geo-receipt-ref" id="geo-receipt-ref">—</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="geo-receipt-actions">' +
+          '<button type="button" class="geo-receipt-btn-print" id="geo-receipt-print-btn">🖨 چاپ / PDF</button>' +
+          '<button type="button" class="geo-receipt-btn-close" id="geo-receipt-close-btn">بستن</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(d);
+  }
+  function cell(tr, i) { var td = tr.querySelectorAll('td')[i]; return td ? td.innerText.trim() : ''; }
+  function openReceipt(tr) {
+    ensureReceiptModal();
+    var modal = document.getElementById('geo-receipt-modal');
+    var date = cell(tr, 0), time = cell(tr, 1), type = cell(tr, 2), amount = cell(tr, 3);
+    var customer = cell(tr, 4), party = cell(tr, 5), desc = cell(tr, 6);
+    if (!desc || desc === '—') desc = type || 'خدمات دفتر';
+    var inc = /دریافت|واریز|received/i.test(type);
+    var out = /پرداخت|برداشت|هزینه|paid|withdrawal|expense/i.test(type);
+    var office = 'دفتر فرصت‌های تحصیلی غرجستان (GEO)', payer = '—', payee = '—';
+    if (inc) { payer = customer && customer !== '—' ? customer : (party !== '—' ? party : 'مشتری'); payee = party && party !== '—' && party !== customer ? party : office; }
+    else if (out) { payer = party && party !== '—' && party !== customer ? party : office; payee = customer && customer !== '—' ? customer : (party !== '—' ? party : 'ذینفع'); }
+    else { payer = customer && customer !== '—' ? customer : (party || '—'); payee = party && party !== '—' ? party : (customer || '—'); }
+    var fallbackDate = date && date !== '—' ? (date + (time && time !== '—' ? ' — ' + time : '')) : new Date().toLocaleString('fa-AF');
+    var refDigits = String(Date.now()).slice(-8), no = 'GEO-' + refDigits;
+    document.getElementById('geo-receipt-amount').textContent = amount || '—';
+    document.getElementById('geo-receipt-no').textContent = no;
+    document.getElementById('geo-receipt-date').textContent = fallbackDate;
+    document.getElementById('geo-receipt-type').textContent = type || 'تراکنش مالی';
+    document.getElementById('geo-receipt-payer').textContent = payer;
+    document.getElementById('geo-receipt-payee').textContent = payee;
+    document.getElementById('geo-receipt-purpose').textContent = desc;
+    document.getElementById('geo-receipt-ref').textContent = 'کد پیگیری: ' + no;
+    var bc = document.getElementById('geo-receipt-barcode'); bc.innerHTML = '';
+    var seed = refDigits.split('').reduce(function (a, c) { return a + Number(c || 0); }, 0);
+    for (var i = 0; i < 44; i++) {
+      var bar = document.createElement('i');
+      bar.style.width = ((seed + i * 7) % 3 + 1) + 'px';
+      bar.style.marginRight = ((seed + i * 3) % 2) + 'px';
+      bc.appendChild(bar);
+    }
+    modal.classList.add('open');
+  }
+  function getTxId(tr, idx) {
+    if (tr.dataset && (tr.dataset.id || tr.dataset.txId)) return tr.dataset.id || tr.dataset.txId;
+    if (tr.getAttribute('data-id')) return tr.getAttribute('data-id');
+    if (tr.getAttribute('data-tx-id')) return tr.getAttribute('data-tx-id');
+    var html = tr.innerHTML || '';
+    var m = html.match(/(?:editTransaction|deleteTransaction|openTransactionModal|openEditTransactionModal|deleteTxn|editTxn)\s*\(\s*['"]([^'"]+)['"]/i);
+    if (m) return m[1];
+    var list = (window.AppState && Array.isArray(window.AppState.transactions)) ? window.AppState.transactions : [];
+    if (idx != null && list[idx]) return list[idx].id || list[idx]._id || null;
+    return null;
+  }
+  function isAdmin() {
+    try { var u = window.AppState && window.AppState.currentUser; return !!(u && u.role === 'admin'); } catch (e) { return false; }
+  }
+  function enhanceFinanceActions() {
+    var tbody = document.getElementById('transaction-list-body'); if (!tbody) return;
+    tbody.querySelectorAll('tr').forEach(function (tr, idx) {
+      if (tr.querySelector('.geo-txn-actions')) return;
+      var tds = tr.querySelectorAll('td'); if (!tds.length) return;
+      var td = tds[tds.length - 1]; if (!td) return;
+      var origBtns = Array.prototype.slice.call(td.querySelectorAll('button, a, [onclick]'));
+      var origEdit = null, origDel = null;
+      origBtns.forEach(function (b) {
+        var s = ((b.className || '') + ' ' + (b.getAttribute('onclick') || '') + ' ' + (b.title || '') + ' ' + (b.textContent || '')).toLowerCase();
+        if (!origDel && (s.indexOf('delete') !== -1 || s.indexOf('حذف') !== -1)) origDel = b;
+        else if (!origEdit && (s.indexOf('edit') !== -1 || s.indexOf('ویرایش') !== -1)) origEdit = b;
+      });
+      origBtns.forEach(function (b) { if (b.parentNode) { b.classList.add('geo-orig-hidden'); b.style.display = 'none'; } });
+      var wrap = document.createElement('div');
+      wrap.className = 'geo-txn-actions';
+      var btnEdit = document.createElement('button');
+      btnEdit.type = 'button'; btnEdit.className = 'geo-txn-btn edit'; btnEdit.title = 'ویرایش';
+      btnEdit.innerHTML = SVG.pencil;
+      btnEdit.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (origEdit) { origEdit.click(); return; }
+        var id = getTxId(tr, idx);
+        if (typeof window.editTransaction === 'function') { window.editTransaction(id); return; }
+        if (typeof window.openEditTransactionModal === 'function') { window.openEditTransactionModal(id); return; }
+        if (typeof window.openTransactionModal === 'function') { window.openTransactionModal(id); return; }
+        if (window.toast) toast('ویرایش تراکنش در دسترس نیست', 'error');
+      });
+      var btnDel = document.createElement('button');
+      btnDel.type = 'button'; btnDel.className = 'geo-txn-btn delete'; btnDel.title = 'حذف';
+      btnDel.innerHTML = SVG.trash;
+      btnDel.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (!isAdmin()) { if (window.toast) toast('دسترسی مدیر لازم است', 'error'); return; }
+        if (!window.confirm('آیا از حذف این تراکنش مطمئن هستید؟')) return;
+        if (origDel) { origDel.click(); return; }
+        var id = getTxId(tr, idx);
+        if (typeof window.deleteTransaction === 'function') { window.deleteTransaction(id); return; }
+        if (typeof window.deleteTxn === 'function') { window.deleteTxn(id); return; }
+        if (window.toast) toast('حذف تراکنش در دسترس نیست', 'error');
+      });
+      var btnRec = document.createElement('button');
+      btnRec.type = 'button'; btnRec.className = 'geo-txn-btn receipt'; btnRec.title = 'رسید';
+      btnRec.innerHTML = SVG.receipt;
+      btnRec.addEventListener('click', function (ev) { ev.stopPropagation(); openReceipt(tr); });
+      wrap.appendChild(btnEdit);
+      wrap.appendChild(btnDel);
+      wrap.appendChild(btnRec);
+      td.appendChild(wrap);
+    });
+  }
+
+  /* ۷) راه‌اندازی */
+  var raf = null;
+  function refreshAll() {
+    hideBeam(); lockFatherColumn(); injectReferrerField();
+    enhanceCustomerActions(); enhanceFinanceActions();
+  }
+  function scheduleRefresh() {
+    if (raf) return;
+    raf = requestAnimationFrame(function () { raf = null; refreshAll(); });
+  }
+  var bodyObs = new MutationObserver(scheduleRefresh);
+  function init() {
+    refreshAll();
+    if (document.body) bodyObs.observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  setTimeout(refreshAll, 800);
+  setTimeout(refreshAll, 2000);
+
+  /* رویدادهای مودال‌ها */
+  document.addEventListener('click', function (e) {
+    var t = e.target; if (!t) return;
+    if (t.id === 'geo-info-close-x' || t.id === 'geo-info-close-btn' || t.id === 'geo-customer-info-modal') {
+      var m = document.getElementById('geo-customer-info-modal'); if (m) m.classList.remove('open');
+    }
+    if (t.id === 'geo-info-copy-btn') copyText(currentInfoText);
+    if (t.id === 'geo-info-wa-btn') {
+      var txt = currentInfoText || '';
+      var url = currentInfoPhone ? ('https://wa.me/' + currentInfoPhone + '?text=' + encodeURIComponent(txt)) : ('https://wa.me/?text=' + encodeURIComponent(txt));
+      window.open(url, '_blank');
+    }
+    if (t.id === 'geo-receipt-print-btn') { window.print(); return; }
+    if (t.id === 'geo-receipt-close-btn' || t.id === 'geo-receipt-modal') {
+      var rm = document.getElementById('geo-receipt-modal'); if (rm) rm.classList.remove('open');
+    }
+  });
+})();
+    </script>
+  <!-- ═══════════════════════════════════════════════════════════════
+     GEO FINAL FIX v9 — Nav Bubble + Customer Actions + Finance Actions
+     ═══════════════════════════════════════════════════════════════ -->
+<style id="geo-v9-style">
+/* ۱) حباب ناوبری دقیقاً در مرکز، بدون چراغ قدیمی */
+#nav-spotlight, .nav-spotlight, .nav-spotlight::before, .nav-spotlight::after {
+    display: none !important; visibility: hidden !important; opacity: 0 !important;
+    width: 0 !important; height: 0 !important; content: none !important;
+}
+.bottom-nav { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 4px !important; padding: 6px 8px !important; }
+.nav-item {
+    position: relative !important; display: flex !important; flex-direction: column !important;
+    align-items: center !important; justify-content: center !important; text-align: center !important;
+    gap: 2px !important; min-height: 50px !important; padding: 5px 8px !important;
+    border-radius: 999px !important; border: 1.5px solid transparent !important;
+    background: transparent !important; box-shadow: none !important; flex: 1 1 0 !important;
+    transition: background .2s ease, border-color .2s ease, color .2s ease !important;
+}
+.nav-item .svg-icon { display: block !important; margin: 0 auto !important; width: 1.35em !important; height: 1.35em !important; filter: none !important; }
+.nav-item.active {
+    background: color-mix(in srgb, var(--maroon) 15%, rgba(255,255,255,0.65)) !important;
+    border-color: color-mix(in srgb, var(--maroon) 40%, transparent) !important;
+    color: var(--maroon) !important;
+    box-shadow: 0 4px 14px rgba(var(--maroon-rgb), 0.20), inset 0 1px 0 rgba(255,255,255,0.55) !important;
+    transform: none !important;
+}
+html[data-theme="dark"] .nav-item.active {
+    background: color-mix(in srgb, var(--maroon) 28%, rgba(255,255,255,0.08)) !important;
+    border-color: color-mix(in srgb, var(--maroon) 55%, transparent) !important;
+}
+.nav-item.active .svg-icon { filter: none !important; color: var(--maroon) !important; }
+
+/* ۲) ستون پدر غیرقابل کلیک */
+#view-customers thead th.geo-father-lock {
+    pointer-events: none !important; cursor: default !important;
+    user-select: none !important; -webkit-user-select: none !important;
+    background: var(--bg-soft) !important; color: var(--text-muted) !important;
+    box-shadow: none !important; outline: none !important;
+}
+
+/* ۳) دکمه کوچک SVG عملیات مشتریان */
+.geo-actions-trigger {
+    width: 32px !important; height: 32px !important; min-width: 32px !important; padding: 0 !important;
+    border-radius: 50% !important; display: inline-flex !important; align-items: center !important;
+    justify-content: center !important;
+    background: linear-gradient(135deg, var(--maroon), var(--maroon-dark)) !important;
+    color: #fff !important; border: 1px solid rgba(255,255,255,0.25) !important;
+    box-shadow: 0 4px 12px rgba(var(--maroon-rgb), 0.30) !important; cursor: pointer !important;
+}
+.geo-actions-trigger svg { width: 15px !important; height: 15px !important; fill: currentColor !important; display: block !important; }
+.geo-actions-trigger:hover { filter: brightness(1.12); transform: scale(1.06); }
+
+/* ۴) منوی رنگی عملیات مشتریان (باز شدن به چپ) */
+.geo-actions-menu {
+    position: fixed; z-index: 20000; min-width: 155px; max-width: 185px; padding: 6px; border-radius: 14px;
+    background: #ffffff; border: 1px solid var(--border-color);
+    box-shadow: 0 14px 34px rgba(0,0,0,.36);
+    display: flex; flex-direction: column; gap: 5px; direction: rtl;
+}
+html[data-theme="dark"] .geo-actions-menu { background: #1c1c1c; }
+.geo-actions-menu button {
+    display: flex; align-items: center; gap: 7px; width: 100%; min-height: 34px; padding: 6px 9px;
+    border: none; border-radius: 9px; font-family: inherit; font-size: 11.5px; font-weight: 800;
+    color: #fff !important; cursor: pointer; text-align: right; transition: transform .12s ease, filter .12s ease;
+}
+.geo-actions-menu button svg { width: 14px !important; height: 14px !important; flex: 0 0 14px !important; fill: currentColor !important; display: block !important; }
+.geo-actions-menu button:hover { transform: translateX(-2px); filter: brightness(1.08); }
+.geo-act-view { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+.geo-act-edit { background: linear-gradient(135deg, #d97706, #b45309); }
+.geo-act-cv { background: linear-gradient(135deg, #059669, #047857); }
+.geo-act-info { background: linear-gradient(135deg, #7c3aed, #5b21b6); }
+.geo-act-delete { background: linear-gradient(135deg, #dc2626, #991b1b); }
+
+/* ۵) دکمه‌های رنگی امور مالی */
+.geo-txn-actions { display: inline-flex !important; visibility: visible !important; opacity: 1 !important; align-items: center !important; gap: 6px !important; flex-wrap: nowrap !important; }
+.geo-txn-btn {
+    width: 32px !important; height: 32px !important; padding: 0 !important; border: none !important;
+    border-radius: 10px !important; display: inline-flex !important; align-items: center !important;
+    justify-content: center !important; cursor: pointer !important; color: #fff !important;
+    visibility: visible !important; opacity: 1 !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,.18) !important; transition: transform .14s ease, filter .14s ease !important;
+}
+.geo-txn-btn svg { width: 15px !important; height: 15px !important; fill: currentColor !important; display: block !important; }
+.geo-txn-btn:hover { transform: translateY(-2px) scale(1.05) !important; filter: brightness(1.1) !important; }
+.geo-txn-btn.edit { background: linear-gradient(135deg, #f59e0b, #d97706) !important; }
+.geo-txn-btn.delete { background: linear-gradient(135deg, #ef4444, #b91c1c) !important; }
+.geo-txn-btn.receipt { background: linear-gradient(135deg, #0f766e, #14b8a6) !important; }
+
+/* ۶) مودال اطلاعات مشتری */
+#geo-customer-info-modal { position: fixed; inset: 0; z-index: 25000; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); padding: 16px; }
+#geo-customer-info-modal.open { display: flex; }
+.geo-info-card { width: 100%; max-width: 520px; max-height: 88vh; display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: 0 26px 70px rgba(0,0,0,.55); direction: rtl; }
+.geo-info-header { background: linear-gradient(135deg, var(--maroon), var(--maroon-dark)); color: #fff; padding: 15px 18px; display: flex; justify-content: space-between; align-items: center; }
+.geo-info-header h3 { font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.geo-info-close { background: rgba(255,255,255,.16); border: none; color: #fff; width: 34px; height: 34px; border-radius: 10px; font-size: 16px; cursor: pointer; }
+.geo-info-body { padding: 16px; overflow-y: auto; background: var(--bg-soft); }
+.geo-info-text { margin: 0; padding: 14px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; font-family: 'Vazirmatn', Tahoma, sans-serif; font-size: 13px; line-height: 2; white-space: pre-wrap; word-break: break-word; color: var(--text-main); user-select: text; -webkit-user-select: text; }
+.geo-info-actions { display: flex; gap: 10px; padding: 14px; background: var(--bg-card); border-top: 1px solid var(--border-color); flex-wrap: wrap; }
+.geo-info-actions button { flex: 1; min-width: 120px; padding: 11px 14px; border-radius: 12px; border: none; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.geo-info-copy { background: linear-gradient(135deg, #059669, #047857); color: #fff; }
+.geo-info-wa { background: linear-gradient(135deg, #25D366, #128C7E); color: #fff; }
+.geo-info-close-btn { background: var(--bg-soft); color: var(--text-main); border: 1px solid var(--border-color) !important; }
+
+/* ۷) مودال رسید */
+#geo-receipt-modal { position: fixed; inset: 0; z-index: 26000; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.58); padding: 16px; }
+#geo-receipt-modal.open { display: flex; }
+.geo-receipt-card { background: #fff; color: #111827; width: 100%; max-width: 390px; border-radius: 18px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.45); font-family: 'Vazirmatn', Tahoma, sans-serif; direction: rtl; }
+#geo-receipt-print-area { background: #fff; color: #111827; padding: 14px; }
+.geo-receipt-paper { background: #fdfdfd; border-top: 5px dashed #d1d5db; border-bottom: 5px dashed #d1d5db; padding: 16px 14px; box-shadow: inset 0 0 0 1px #e5e7eb; }
+.geo-receipt-head { text-align: center; border-bottom: 1px dashed #9ca3af; padding-bottom: 10px; }
+.geo-receipt-head img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; margin: 0 auto 6px; border: 2px solid #c3a06c; background: #fff; }
+.geo-receipt-title { font-weight: 800; font-size: 15px; color: #111827; }
+.geo-receipt-sub { font-size: 11px; color: #4b5563; margin-top: 3px; line-height: 1.5; }
+.geo-receipt-amount { text-align: center; font-size: 22px; font-weight: 900; margin: 12px 0 8px; color: #111827; }
+.geo-receipt-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 6px 0; border-bottom: 1px dotted #d1d5db; }
+.geo-receipt-row span:first-child { color: #6b7280; white-space: nowrap; }
+.geo-receipt-row strong { text-align: left; font-weight: 700; }
+.geo-receipt-barcode { display: flex; justify-content: center; align-items: stretch; gap: 2px; height: 38px; margin: 14px 0 4px; }
+.geo-receipt-barcode i { display: block; background: #111827; width: 2px; }
+.geo-receipt-ref { text-align: center; font-size: 10px; color: #6b7280; }
+.geo-receipt-actions { display: flex; gap: 10px; padding: 14px; background: #f3f4f6; }
+.geo-receipt-actions button { flex: 1; padding: 11px 10px; border-radius: 10px; border: none; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; }
+.geo-receipt-btn-print { background: #0f766e; color: #fff; }
+.geo-receipt-btn-close { background: #e5e7eb; color: #111827; }
+@media print {
+    body * { visibility: hidden !important; }
+    #geo-receipt-print-area, #geo-receipt-print-area * { visibility: visible !important; }
+    #geo-receipt-print-area { position: fixed !important; left: 0 !important; top: 0 !important; width: 100% !important; padding: 10mm !important; background: #fff !important; color: #000 !important; box-shadow: none !important; display: block !important; }
+    #geo-receipt-modal { background: transparent !important; padding: 0 !important; }
+    .geo-receipt-actions { display: none !important; }
+}
+</style>
+
+<!-- مودال اطلاعات مشتری -->
+<div id="geo-customer-info-modal" role="dialog" aria-modal="true" aria-label="اطلاعات مشتری">
+  <div class="geo-info-card">
+    <div class="geo-info-header">
+      <h3>📋 اطلاعات کامل مشتری</h3>
+      <button type="button" class="geo-info-close" id="geo-info-close-x">✕</button>
+    </div>
+    <div class="geo-info-body">
+      <pre class="geo-info-text" id="geo-info-text">—</pre>
+    </div>
+    <div class="geo-info-actions">
+      <button type="button" class="geo-info-copy" id="geo-info-copy-btn">📋 کپی همه اطلاعات</button>
+      <button type="button" class="geo-info-wa" id="geo-info-wa-btn">💬 ارسال در واتساپ</button>
+      <button type="button" class="geo-info-close-btn" id="geo-info-close-btn">بستن</button>
+    </div>
+  </div>
+</div>
+
+<!-- مودال رسید -->
+<div id="geo-receipt-modal" role="dialog" aria-modal="true" aria-label="رسید تراکنش">
+  <div class="geo-receipt-card">
+    <div id="geo-receipt-print-area">
+      <div class="geo-receipt-paper">
+        <div class="geo-receipt-head">
+          <img src="icon-192.png" alt="GEO">
+          <div class="geo-receipt-title">فرصت‌های تحصیلی غرجستان (GEO)</div>
+          <div class="geo-receipt-sub">کابل، دشت برچی، ایستگاه قلعه نو، روبروی تالار بهار سراب، مارکیت نبوت، منزل ۳، دفتر ۵<br>تماس: 0784030240</div>
+        </div>
+        <div class="geo-receipt-amount" id="geo-receipt-amount">—</div>
+        <div class="geo-receipt-row"><span>شماره رسید</span><strong id="geo-receipt-no">—</strong></div>
+        <div class="geo-receipt-row"><span>تاریخ و ساعت</span><strong id="geo-receipt-date">—</strong></div>
+        <div class="geo-receipt-row"><span>نوع تراکنش</span><strong id="geo-receipt-type">—</strong></div>
+        <div class="geo-receipt-row"><span>پرداخت‌کننده</span><strong id="geo-receipt-payer">—</strong></div>
+        <div class="geo-receipt-row"><span>دریافت‌کننده</span><strong id="geo-receipt-payee">—</strong></div>
+        <div class="geo-receipt-row"><span>بابت</span><strong id="geo-receipt-purpose">—</strong></div>
+        <div class="geo-receipt-barcode" id="geo-receipt-barcode"></div>
+        <div class="geo-receipt-ref" id="geo-receipt-ref">—</div>
+      </div>
+    </div>
+    <div class="geo-receipt-actions">
+      <button type="button" class="geo-receipt-btn-print" id="geo-receipt-print-btn">🖨 چاپ / PDF</button>
+      <button type="button" class="geo-receipt-btn-close" id="geo-receipt-close-btn">بستن</button>
+    </div>
+  </div>
+</div>
+
+<script id="geo-final-fix-v9">
+(function () {
+  'use strict';
+
+  var SVG = {
+    dots: '<svg viewBox="0 0 448 512"><path d="M8 256a56 56 0 1 1 112 0 56 56 0 1 1 -112 0zm160 0a56 56 0 1 1 112 0 56 56 0 1 1 -112 0zm216-56a56 56 0 1 1 0 112 56 56 0 1 1 0-112z"/></svg>',
+    eye: '<svg viewBox="0 0 576 512"><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM288 384c-70.7 0-128-57.3-128-128s57.3-128 128-128s128 57.3 128 128s-57.3 128-128 128zm0-192a64 64 0 1 0 0 128 64 64 0 1 0 0-128z"/></svg>',
+    pencil: '<svg viewBox="0 0 512 512"><path d="M471.6 21.7c-21.9-21.9-57.3-21.9-79.2 0L362.3 51.7l97.9 97.9 30.1-30.1c21.9-21.9 21.9-57.3 0-79.2L471.6 21.7zm-299.2 220c-6.1 6.1-10.8 13.6-13.5 21.9l-29.6 88.8c-2.9 8.6-.6 18.1 5.8 24.6s15.9 8.7 24.6 5.8l88.8-29.6c8.2-2.7 15.7-7.4 21.9-13.5L437.7 172.3 339.7 74.3 172.4 241.7z"/></svg>',
+    file: '<svg viewBox="0 0 384 512"><path d="M64 0C28.7 0 0 28.7 0 64V448c0 35.3 28.7 64 64 64H320c35.3 0 64-28.7 64-64V160H256c-17.7 0-32-14.3-32-32V0H64zM256 0V128H384L256 0zM96 224c0-17.7 14.3-32 32-32H256c17.7 0 32 14.3 32 32s-14.3 32-32 32H128c-17.7 0-32-14.3-32-32zm0 96c0-17.7 14.3-32 32-32H256c17.7 0 32 14.3 32 32s-14.3 32-32 32H128c-17.7 0-32-14.3-32-32z"/></svg>',
+    clipboard: '<svg viewBox="0 0 384 512"><path d="M192 0c-41.8 0-77.4 26.7-90.5 64H64C28.7 64 0 92.7 0 128V448c0 35.3 28.7 64 64 64H320c35.3 0 64-28.7 64-64V128c0-35.3-28.7-64-64-64H282.5C269.4 26.7 233.8 0 192 0zm0 64a32 32 0 1 1 0 64 32 32 0 1 1 0-64zM72 272a24 24 0 1 1 48 0 24 24 0 1 1 -48 0zm104-16H304c8.8 0 16 7.2 16 16s-7.2 16-16 16H176c-8.8 0-16-7.2-16-16s7.2-16 16-16z"/></svg>',
+    trash: '<svg viewBox="0 0 448 512"><path d="M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32s-14.3-32-32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z"/></svg>',
+    receipt: '<svg viewBox="0 0 384 512"><path d="M14 0C6.3 0 0 6.3 0 14V498c0 6.8 8 10.4 13.2 6L64 464l50.8 40c3.8 3 9.4 3 13.2 0L179 464l50.8 40c3.8 3 9.4 3 13.2 0L294 464l50.8 40c5.2 4.4 13.2 .8 13.2-6V14c0-7.7-6.3-14-14-14H14zm58 104H312c8.8 0 16 7.2 16 16s-7.2 16-16 16H72c-8.8 0-16-7.2-16-16s7.2-16 16-16zm0 80H312c8.8 0 16 7.2 16 16s-7.2 16-16 16H72c-8.8 0-16-7.2-16-16s7.2-16 16-16zm0 80H240c8.8 0 16 7.2 16 16s-7.2 16-16 16H72c-8.8 0-16-7.2-16-16s7.2-16 16-16z"/></svg>'
+  };
+
+  /* ── ۱) مخفی کردن چراغ قدیمی نوار ── */
+  function hideBeam() {
+    var sp = document.getElementById('nav-spotlight');
+    if (sp) sp.style.display = 'none';
+  }
+
+  /* ── ۲) ستون پدر ── */
+  function lockFatherColumn() {
+    document.querySelectorAll('#view-customers thead th').forEach(function (th) {
+      if ((th.textContent || '').trim() === 'پدر') {
+        th.classList.add('geo-father-lock');
+        th.setAttribute('aria-disabled', 'true');
+        th.onclick = null;
+      }
+    });
+  }
+
+  /* ── ۳) اطلاعات مشتری برای کپی ── */
+  function findCustomerForRow(tr) {
+    var tbody = tr.parentElement; if (!tbody) return null;
+    var idx = Array.prototype.indexOf.call(tbody.children, tr);
+    var tds = tr.querySelectorAll('td');
+    var rowName = tds[0] ? tds[0].innerText.trim() : '';
+    var rowLast = tds[1] ? tds[1].innerText.trim() : '';
+    var rowPass = '';
+    tds.forEach(function (td) { var v = td.innerText.trim(); if (/^[A-Za-z]\d{6,}/.test(v)) rowPass = v; });
+    var list = (window.AppState && Array.isArray(window.AppState.customers)) ? window.AppState.customers : [];
+    if (rowPass) { var bp = list.find(function (c) { return (c.passport || '').trim() === rowPass; }); if (bp) return bp; }
+    if (rowName) {
+      var bn = list.find(function (c) { return ((c.name || '').trim() === rowName) && (!rowLast || (c.lastName || c.surname || c.takhallos || '').trim() === rowLast); });
+      if (bn) return bn;
+      var bno = list.find(function (c) { return (c.name || '').trim() === rowName; });
+      if (bno) return bno;
+    }
+    return idx >= 0 && list[idx] ? list[idx] : null;
+  }
+
+  function buildInfoText(tr) {
+    var customer = findCustomerForRow(tr);
+    var headers = [];
+    var thead = document.querySelector('#view-customers thead');
+    if (thead) thead.querySelectorAll('th').forEach(function (th) { headers.push((th.textContent || '').trim()); });
+    var tds = tr.querySelectorAll('td'), info = {};
+    tds.forEach(function (td, i) {
+      if (i === tds.length - 1) return;
+      var label = headers[i] || ('فیلد ' + (i + 1));
+      var val = td.innerText.trim();
+      if (val && val !== '—' && val !== '-') info[label] = val;
+    });
+    if (customer) {
+      var fn = [customer.name, customer.lastName || customer.surname || customer.takhallos].filter(Boolean).join(' ').trim();
+      if (fn) info['نام کامل'] = fn;
+      if (customer.passport) info['پاسپورت'] = customer.passport;
+      if (customer.phone1 || customer.phone) info['تماس'] = customer.phone1 || customer.phone;
+      if (customer.whatsapp) info['واتساپ'] = customer.whatsapp;
+    }
+    var lines = ['📋 مشخصات کامل مشتری', 'دفتر فرصت‌های تحصیلی غرجستان (GEO)', '━━━━━━━━━━━━━━━━━━━━━━'];
+    var order = ['نام کامل','نام','تخلص','پدر','مادر','لاتین','تولد','سن','ولایت','تأهل','وظیفه','پاسپورت','صدور','انقضا','تذکره','کد ادب','تماس ۱','تماس ۲','تماس','واتساپ','ایمیل','آدرس','کشور','دانشگاه','رشته','مقطع','سمستر','زبان','قرارداد','نمبر بل','شروع','مدت/پایان','کل مبلغ','پرداختی','باقی','کارمند','وضعیت','آخرین تغییر','معرف','توضیحات','فیلد ۱','فیلد ۲','فیلد ۳'];
+    var used = {};
+    order.forEach(function (k) { if (info[k] && !used[k]) { lines.push('🔹 ' + k + ': ' + info[k]); used[k] = true; } });
+    Object.keys(info).forEach(function (k) { if (!used[k] && info[k]) lines.push('🔹 ' + k + ': ' + info[k]); });
+    lines.push('━━━━━━━━━━━━━━━━━━━━━━', '📅 ' + new Date().toLocaleString('fa-AF'));
+    return { text: lines.join('\n'), customer: customer, info: info };
+  }
+
+  var currentInfoText = '', currentInfoPhone = '';
+  function openInfoModal(tr) {
+    var res = buildInfoText(tr);
+    currentInfoText = res.text;
+    var phone = '';
+    if (res.customer) phone = res.customer.whatsapp || res.customer.phone1 || res.customer.phone || '';
+    if (!phone) phone = res.info['واتساپ'] || res.info['تماس ۱'] || res.info['تماس'] || '';
+    phone = String(phone).replace(/[^\d+]/g, '');
+    if (phone.indexOf('0') === 0) phone = '93' + phone.slice(1);
+    currentInfoPhone = phone;
+    var modal = document.getElementById('geo-customer-info-modal'), pre = document.getElementById('geo-info-text');
+    if (pre) pre.textContent = res.text;
+    if (modal) modal.classList.add('open');
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); if (window.toast) toast('اطلاعات مشتری کپی شد ✓', 'success'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  function copyInfoText() {
+    var text = currentInfoText || ''; if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        if (window.toast) toast('اطلاعات مشتری کپی شد ✓', 'success');
+        var b = document.getElementById('geo-info-copy-btn');
+        if (b) { b.textContent = '✓ کپی شد'; setTimeout(function () { b.textContent = '📋 کپی همه اطلاعات'; }, 1800); }
+      }).catch(function () { fallbackCopy(text); });
+    } else fallbackCopy(text);
+  }
+
+  /* ── ۴) منوی عملیات مشتریان ── */
+  var activeMenu = null, activeTrigger = null;
+  function closeActionsMenu() {
+    if (activeMenu && activeMenu.parentNode) activeMenu.parentNode.removeChild(activeMenu);
+    activeMenu = null; activeTrigger = null;
+  }
+  document.addEventListener('pointerdown', function (e) {
+    if (activeMenu && e.target && e.target.closest && !e.target.closest('.geo-actions-menu') && !e.target.closest('.geo-actions-trigger')) closeActionsMenu();
+  }, true);
+  window.addEventListener('resize', closeActionsMenu);
+  window.addEventListener('scroll', closeActionsMenu, true);
+
+  function openActionsMenu(trigger, orig, tr) {
+    closeActionsMenu();
+    var menu = document.createElement('div');
+    menu.className = 'geo-actions-menu';
+    var items = [
+      { cls: 'geo-act-view', svg: SVG.eye, label: 'مشاهده جزئیات', fn: function () { if (orig.view) orig.view.click(); } },
+      { cls: 'geo-act-edit', svg: SVG.pencil, label: 'ویرایش اطلاعات', fn: function () { if (orig.edit) orig.edit.click(); } },
+      { cls: 'geo-act-cv', svg: SVG.file, label: 'پروفایل / CV', fn: function () { if (orig.cv) orig.cv.click(); } },
+      { cls: 'geo-act-info', svg: SVG.clipboard, label: 'نمایش و کپی اطلاعات', fn: function () { openInfoModal(tr); } },
+      { cls: 'geo-act-delete', svg: SVG.trash, label: 'حذف مشتری', fn: function () { if (orig.del) orig.del.click(); } }
+    ];
+    items.forEach(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = it.cls;
+      b.innerHTML = it.svg + '<span>' + it.label + '</span>';
+      b.addEventListener('click', function (ev) { ev.stopPropagation(); closeActionsMenu(); it.fn(); });
+      menu.appendChild(b);
+    });
+    document.body.appendChild(menu);
+    activeMenu = menu; activeTrigger = trigger;
+
+    var rect = trigger.getBoundingClientRect();
+    var mw = menu.offsetWidth || 160, mh = menu.offsetHeight || 200;
+    var left = rect.left - mw - 8;
+    if (left < 8) left = 8;
+    var top = rect.top;
+    var nav = document.querySelector('.bottom-nav');
+    var navH = nav ? nav.getBoundingClientRect().height + 24 : 100;
+    var maxTop = window.innerHeight - mh - navH;
+    if (top > maxTop) top = maxTop;
+    if (top < 12) top = 12;
+    menu.style.left = Math.max(8, left) + 'px';
+    menu.style.top = top + 'px';
+  }
+
+  function enhanceCustomerActions() {
+    var tbody = document.getElementById('table-body'); if (!tbody) return;
+    tbody.querySelectorAll('tr').forEach(function (tr) {
+      var tds = tr.querySelectorAll('td'); if (!tds.length) return;
+      var td = tds[tds.length - 1];
+      if (!td) return;
+
+      // اگر قبلاً ساخته شده، فقط مطمئن شو نمایش داده می‌شود
+      var existingTrigger = td.querySelector('.geo-actions-trigger');
+      if (existingTrigger) {
+        existingTrigger.style.display = 'inline-flex';
+        return;
+      }
+
+      // پیدا کردن دکمه‌های اصلی
+      var btns = Array.prototype.slice.call(td.querySelectorAll('button, a, [onclick]')).filter(function (el) {
+        return !el.classList.contains('geo-actions-trigger');
+      });
+      var orig = { view: null, edit: null, cv: null, del: null };
+      btns.forEach(function (b) {
+        var s = ((b.className || '') + ' ' + (b.getAttribute('onclick') || '') + ' ' + (b.title || '') + ' ' + (b.textContent || '')).toLowerCase();
+        if (!orig.del && (s.indexOf('delete') !== -1 || s.indexOf('حذف') !== -1)) orig.del = b;
+        else if (!orig.cv && (s.indexOf('cv') !== -1 || s.indexOf('word') !== -1 || s.indexOf('رزومه') !== -1 || s.indexOf('پروفایل') !== -1)) orig.cv = b;
+        else if (!orig.edit && (s.indexOf('edit') !== -1 || s.indexOf('ویرایش') !== -1)) orig.edit = b;
+        else if (!orig.view && (s.indexOf('view') !== -1 || s.indexOf('مشاهده') !== -1 || s.indexOf('detail') !== -1)) orig.view = b;
+      });
+      if (btns.length >= 4) {
+        if (!orig.view) orig.view = btns[0];
+        if (!orig.edit) orig.edit = btns[1];
+        if (!orig.cv) orig.cv = btns[2];
+        if (!orig.del) orig.del = btns[3];
+      } else {
+        if (!orig.view && btns[0]) orig.view = btns[0];
+        if (!orig.edit && btns[1]) orig.edit = btns[1];
+        if (!orig.cv && btns[2]) orig.cv = btns[2];
+        if (!orig.del && btns[3]) orig.del = btns[3];
+      }
+
+      // اول دکمه جدید را بساز و اضافه کن
+      var trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'geo-actions-trigger';
+      trigger.title = 'عملیات';
+      trigger.setAttribute('aria-label', 'عملیات');
+      trigger.innerHTML = SVG.dots;
+      trigger.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (activeTrigger === trigger && activeMenu) { closeActionsMenu(); return; }
+        openActionsMenu(trigger, orig, tr);
+      });
+      td.appendChild(trigger);
+
+      // حالا دکمه‌های اصلی را مخفی کن
+      btns.forEach(function (b) {
+        b.classList.add('geo-orig-hidden');
+        b.style.display = 'none';
+      });
+    });
+  }
+
+  /* ── ۵) دکمه‌های امور مالی ── */
+  function isAdmin() {
+    try { var u = window.AppState && window.AppState.currentUser; return !!(u && u.role === 'admin'); } catch (e) { return false; }
+  }
+  function cellText(tr, i) { var td = tr.querySelectorAll('td')[i]; return td ? td.innerText.trim() : ''; }
+  function getTxId(tr, idx) {
+    if (tr.dataset && (tr.dataset.id || tr.dataset.txId)) return tr.dataset.id || tr.dataset.txId;
+    if (tr.getAttribute('data-id')) return tr.getAttribute('data-id');
+    if (tr.getAttribute('data-tx-id')) return tr.getAttribute('data-tx-id');
+    var html = tr.innerHTML || '';
+    var m = html.match(/(?:editTransaction|deleteTransaction|openTransactionModal|openEditTransactionModal|deleteTxn|editTxn)\s*\(\s*['"]([^'"]+)['"]/i);
+    if (m) return m[1];
+    var list = (window.AppState && Array.isArray(window.AppState.transactions)) ? window.AppState.transactions : [];
+    if (idx != null && list[idx]) return list[idx].id || list[idx]._id || null;
+    return null;
+  }
+
+  function openReceipt(tr) {
+    var modal = document.getElementById('geo-receipt-modal');
+    if (!modal) return;
+    var date = cellText(tr, 0), time = cellText(tr, 1), type = cellText(tr, 2), amount = cellText(tr, 3);
+    var customer = cellText(tr, 4), party = cellText(tr, 5), desc = cellText(tr, 6);
+    if (!desc || desc === '—') desc = type || 'خدمات دفتر';
+    var inc = /دریافت|واریز|received/i.test(type);
+    var out = /پرداخت|برداشت|هزینه|paid|withdrawal|expense/i.test(type);
+    var office = 'دفتر فرصت‌های تحصیلی غرجستان (GEO)', payer = '—', payee = '—';
+    if (inc) { payer = customer && customer !== '—' ? customer : (party !== '—' ? party : 'مشتری'); payee = party && party !== '—' && party !== customer ? party : office; }
+    else if (out) { payer = party && party !== '—' && party !== customer ? party : office; payee = customer && customer !== '—' ? customer : (party !== '—' ? party : 'ذینفع'); }
+    else { payer = customer && customer !== '—' ? customer : (party || '—'); payee = party && party !== '—' ? party : (customer || '—'); }
+    var fallbackDate = date && date !== '—' ? (date + (time && time !== '—' ? ' — ' + time : '')) : new Date().toLocaleString('fa-AF');
+    var refDigits = String(Date.now()).slice(-8), no = 'GEO-' + refDigits;
+    var el;
+    el = document.getElementById('geo-receipt-amount'); if (el) el.textContent = amount || '—';
+    el = document.getElementById('geo-receipt-no'); if (el) el.textContent = no;
+    el = document.getElementById('geo-receipt-date'); if (el) el.textContent = fallbackDate;
+    el = document.getElementById('geo-receipt-type'); if (el) el.textContent = type || 'تراکنش مالی';
+    el = document.getElementById('geo-receipt-payer'); if (el) el.textContent = payer;
+    el = document.getElementById('geo-receipt-payee'); if (el) el.textContent = payee;
+    el = document.getElementById('geo-receipt-purpose'); if (el) el.textContent = desc;
+    el = document.getElementById('geo-receipt-ref'); if (el) el.textContent = 'کد پیگیری: ' + no;
+    var bc = document.getElementById('geo-receipt-barcode');
+    if (bc) {
+      bc.innerHTML = '';
+      var seed = refDigits.split('').reduce(function (a, c) { return a + Number(c || 0); }, 0);
+      for (var i = 0; i < 44; i++) {
+        var bar = document.createElement('i');
+        bar.style.width = ((seed + i * 7) % 3 + 1) + 'px';
+        bar.style.marginRight = ((seed + i * 3) % 2) + 'px';
+        bc.appendChild(bar);
+      }
+    }
+    modal.classList.add('open');
+  }
+
+  function enhanceFinanceActions() {
+    var tbody = document.getElementById('transaction-list-body'); if (!tbody) return;
+    tbody.querySelectorAll('tr').forEach(function (tr, idx) {
+      var tds = tr.querySelectorAll('td'); if (!tds.length) return;
+      var td = tds[tds.length - 1]; if (!td) return;
+
+      // اگر قبلاً ساخته شده، فقط مطمئن شو نمایش داده می‌شود
+      var existing = td.querySelector('.geo-txn-actions');
+      if (existing) { existing.style.display = 'inline-flex'; return; }
+
+      // پیدا کردن دکمه‌های اصلی
+      var origBtns = Array.prototype.slice.call(td.querySelectorAll('button, a, [onclick]'));
+      var origEdit = null, origDel = null;
+      origBtns.forEach(function (b) {
+        var s = ((b.className || '') + ' ' + (b.getAttribute('onclick') || '') + ' ' + (b.title || '') + ' ' + (b.textContent || '')).toLowerCase();
+        if (!origDel && (s.indexOf('delete') !== -1 || s.indexOf('حذف') !== -1)) origDel = b;
+        else if (!origEdit && (s.indexOf('edit') !== -1 || s.indexOf('ویرایش') !== -1)) origEdit = b;
+      });
+
+      // ساخت رپر جدید
+      var wrap = document.createElement('div');
+      wrap.className = 'geo-txn-actions';
+
+      var btnEdit = document.createElement('button');
+      btnEdit.type = 'button'; btnEdit.className = 'geo-txn-btn edit'; btnEdit.title = 'ویرایش';
+      btnEdit.innerHTML = SVG.pencil;
+      btnEdit.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (origEdit) { origEdit.click(); return; }
+        var id = getTxId(tr, idx);
+        if (typeof window.editTransaction === 'function') { window.editTransaction(id); return; }
+        if (typeof window.openEditTransactionModal === 'function') { window.openEditTransactionModal(id); return; }
+        if (typeof window.openTransactionModal === 'function') { window.openTransactionModal(id); return; }
+        if (window.toast) toast('تابع ویرایش تراکنش پیدا نشد', 'error');
+      });
+
+      var btnDel = document.createElement('button');
+      btnDel.type = 'button'; btnDel.className = 'geo-txn-btn delete'; btnDel.title = 'حذف';
+      btnDel.innerHTML = SVG.trash;
+      btnDel.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (!isAdmin()) { if (window.toast) toast('دسترسی مدیر لازم است', 'error'); return; }
+        if (!window.confirm('آیا از حذف این تراکنش مطمئن هستید؟')) return;
+        if (origDel) { origDel.click(); return; }
+        var id = getTxId(tr, idx);
+        if (typeof window.deleteTransaction === 'function') { window.deleteTransaction(id); return; }
+        if (typeof window.deleteTxn === 'function') { window.deleteTxn(id); return; }
+        if (window.toast) toast('تابع حذف تراکنش پیدا نشد', 'error');
+      });
+
+      var btnRec = document.createElement('button');
+      btnRec.type = 'button'; btnRec.className = 'geo-txn-btn receipt'; btnRec.title = 'رسید';
+      btnRec.innerHTML = SVG.receipt;
+      btnRec.addEventListener('click', function (ev) { ev.stopPropagation(); openReceipt(tr); });
+
+      wrap.appendChild(btnEdit);
+      wrap.appendChild(btnDel);
+      wrap.appendChild(btnRec);
+
+      // اول دکمه‌های جدید را اضافه کن، بعد قدیمی‌ها را مخفی کن
+      td.appendChild(wrap);
+      origBtns.forEach(function (b) {
+        if (b.parentNode) {
+          b.classList.add('geo-orig-hidden');
+          b.style.display = 'none';
+        }
+      });
+    });
+  }
+
+  /* ── ۶) اجرای مداوم ── */
+  function runAll() {
+    hideBeam();
+    lockFatherColumn();
+    enhanceCustomerActions();
+    enhanceFinanceActions();
+  }
+
+  var raf = null;
+  function schedule() {
+    if (raf) return;
+    raf = requestAnimationFrame(function () { raf = null; runAll(); });
+  }
+  var obs = new MutationObserver(schedule);
+  function init() {
+    runAll();
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  setInterval(runAll, 900);
+
+  /* ── ۷) رویدادهای مودال‌ها ── */
+  document.addEventListener('click', function (e) {
+    var t = e.target; if (!t) return;
+    if (t.id === 'geo-info-close-x' || t.id === 'geo-info-close-btn' || t.id === 'geo-customer-info-modal') {
+      var m = document.getElementById('geo-customer-info-modal'); if (m) m.classList.remove('open');
+    }
+    if (t.id === 'geo-info-copy-btn') copyInfoText();
+    if (t.id === 'geo-info-wa-btn') {
+      var txt = currentInfoText || '';
+      var url = currentInfoPhone ? ('https://wa.me/' + currentInfoPhone + '?text=' + encodeURIComponent(txt)) : ('https://wa.me/?text=' + encodeURIComponent(txt));
+      window.open(url, '_blank');
+    }
+    if (t.id === 'geo-receipt-print-btn') { window.print(); return; }
+    if (t.id === 'geo-receipt-close-btn' || t.id === 'geo-receipt-modal') {
+      var rm = document.getElementById('geo-receipt-modal'); if (rm) rm.classList.remove('open');
+    }
+  });
+})();
 </script>
 </body>
 </html>
