@@ -1,4 +1,4 @@
-const CACHE_NAME = 'geo-cache-v7';
+const CACHE_NAME = 'geo-cache-v18';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
