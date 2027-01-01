@@ -8,6 +8,7 @@
 // ─── Storage Keys (local UI prefs only) ──────────────────────
 const K = {
   theme: 'geo_theme_v1',
+  palette: 'geo_palette_v1',
   note: 'geo_note_v1',
   // Legacy keys (only used for one-time migration)
   legacyUsers: 'geo_users_v1',
@@ -281,16 +282,25 @@ function initSelects() {
   selects.forEach(select => {
     if (select.dataset.choicesInitialized) return;
     select.dataset.choicesInitialized = 'true';
-    
+
     const choices = new Choices(select, {
       searchEnabled: false,
       itemSelectText: '',
       shouldSort: false,
-      allowHTML: true
+      allowHTML: false,
+      closeDropdownOnSelect: true,
+      position: 'auto'
     });
-    
+
     if (select.id) {
       choicesInstances[select.id] = choices;
+      if (!select.dataset.geoCloseHandler) {
+        select.addEventListener('change', () => {
+          const current = choicesInstances[select.id];
+          if (current && typeof current.hideDropdown === 'function') current.hideDropdown();
+        });
+        select.dataset.geoCloseHandler = 'true';
+      }
     }
   });
 }
@@ -315,10 +325,53 @@ function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', t);
   try { localStorage.setItem(K.theme, t); } catch (e) {}
   const icon = $('theme-icon');
-  if (icon) icon.className = 'fas ' + (t === 'dark' ? 'fa-sun' : 'fa-moon');
+  if (icon) {
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.innerHTML = t === 'dark'
+      ? '<path d="M12 2a1 1 0 0 1 1 1v1a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1Zm0 16a6 6 0 1 0 0-12 6 6 0 0 0 0 12Zm8-7a1 1 0 0 1 1-1h1a1 1 0 1 1 0 2h-1a1 1 0 0 1-1-1ZM2 11a1 1 0 0 1 1-1h1a1 1 0 1 1 0 2H3a1 1 0 0 1-1-1Zm15.66-5.24a1 1 0 0 1 0-1.42l.7-.7a1 1 0 1 1 1.42 1.42l-.7.7a1 1 0 0 1-1.42 0ZM4.22 18.78a1 1 0 0 1 0-1.42l.7-.7a1 1 0 0 1 1.42 1.42l-.7.7a1 1 0 0 1-1.42 0Zm13.44 0a1 1 0 0 1 1.42 0l.7.7a1 1 0 1 1-1.42 1.42l-.7-.7a1 1 0 0 1 0-1.42ZM4.22 4.22a1 1 0 0 1 1.42 0l.7.7a1 1 0 1 1-1.42 1.42l-.7-.7a1 1 0 0 1 0-1.42ZM12 20a1 1 0 0 1 1 1v1a1 1 0 1 1-2 0v-1a1 1 0 0 1 1-1Z"/>'
+      : '<path d="M21.64 13A9 9 0 0 1 11 2.36 9 9 0 1 0 21.64 13Z"/>';
+    icon.setAttribute('aria-hidden', 'true');
+  }
+  const themeButton = $('theme-toggle-btn');
+  if (themeButton) {
+    const label = t === 'dark' ? 'فعال‌کردن تم روشن' : 'فعال‌کردن تم تاریک';
+    themeButton.title = label;
+    themeButton.setAttribute('aria-label', label);
+  }
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', t === 'dark' ? '#0a0a0a' : '#7b1d2b');
+  const colors = { red: '#7b1d2b', green: '#176b48', blue: '#245b9e', purple: '#6d3fc0' };
+  if (meta) meta.setAttribute('content', t === 'dark' ? '#0a0a0a' : colors[document.documentElement.dataset.palette] || colors.red);
   try { if (typeof refreshAllCharts === 'function') refreshAllCharts(); } catch (e) {}
+}
+
+function applyPalette(palette) {
+  const allowed = ['red', 'green', 'blue', 'purple'];
+  const selected = allowed.includes(palette) ? palette : 'red';
+  document.documentElement.setAttribute('data-palette', selected);
+  try { localStorage.setItem(K.palette, selected); } catch (e) {}
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta && (document.documentElement.getAttribute('data-theme') || 'light') === 'light') {
+    const colors = { red: '#7b1d2b', green: '#176b48', blue: '#245b9e', purple: '#6d3fc0' };
+    meta.setAttribute('content', colors[selected]);
+  }
+  document.querySelectorAll('[data-palette-choice]').forEach(button => {
+    const active = button.dataset.paletteChoice === selected;
+    button.setAttribute('aria-pressed', String(active));
+  });
+  const menu = $('theme-palette-menu');
+  const trigger = $('theme-palette-btn');
+  if (menu) menu.hidden = true;
+  if (trigger) trigger.setAttribute('aria-expanded', 'false');
+  try { if (typeof refreshAllCharts === 'function') refreshAllCharts(); } catch (e) {}
+}
+
+function togglePaletteMenu(forceOpen) {
+  const menu = $('theme-palette-menu');
+  const trigger = $('theme-palette-btn');
+  if (!menu || !trigger) return;
+  const open = typeof forceOpen === 'boolean' ? forceOpen : menu.hidden;
+  menu.hidden = !open;
+  trigger.setAttribute('aria-expanded', String(open));
 }
 
 function toggleTheme() {
@@ -328,9 +381,12 @@ function toggleTheme() {
 
 function initTheme() {
   let stored = null;
+  let storedPalette = null;
   try { stored = localStorage.getItem(K.theme); } catch (e) {}
+  try { storedPalette = localStorage.getItem(K.palette); } catch (e) {}
   const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   applyTheme(stored || (prefersDark ? 'dark' : 'light'));
+  applyPalette(storedPalette || 'red');
 }
 
 // ─── Firebase Detection & Helpers ────────────────────────────
@@ -742,6 +798,7 @@ const TAB_TITLES = {
 function switchTab(tab) {
   if (!TAB_TITLES[tab]) return;
 
+  toggleMoreMenu(false);
   $$('.main-content').forEach(v => v.classList.remove('active'));
   const target = $('view-' + tab);
   if (target) target.classList.add('active');
@@ -750,7 +807,7 @@ function switchTab(tab) {
   if (titleEl) titleEl.textContent = TAB_TITLES[tab];
 
   $$('.nav-item').forEach(n => n.classList.remove('active'));
-  const navEl = $('nav-' + tab);
+  const navEl = $('nav-' + tab) || (['finance', 'reports', 'followup', 'whatsapp', 'more'].includes(tab) ? $('nav-more') : null);
   if (navEl) navEl.classList.add('active');
 
   setTimeout(() => {
@@ -764,6 +821,15 @@ function switchTab(tab) {
   }, 30);
 
   if (target) target.scrollTop = 0;
+}
+
+function toggleMoreMenu(forceOpen) {
+  const menu = $('more-nav-menu');
+  const trigger = $('nav-more');
+  if (!menu || !trigger) return;
+  const open = typeof forceOpen === 'boolean' ? forceOpen : menu.hidden;
+  menu.hidden = !open;
+  trigger.setAttribute('aria-expanded', String(open));
 }
 
 function updateDateBadge() {
@@ -3148,6 +3214,18 @@ function bindEvents() {
   const themeBtn = $('theme-toggle-btn');
   if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
 
+  const paletteBtn = $('theme-palette-btn');
+  if (paletteBtn) paletteBtn.addEventListener('click', () => togglePaletteMenu());
+  $$('[data-palette-choice]').forEach(button => {
+    button.addEventListener('click', () => applyPalette(button.dataset.paletteChoice));
+  });
+
+  const moreBtn = $('nav-more');
+  if (moreBtn) moreBtn.addEventListener('click', () => toggleMoreMenu());
+  $$('.more-nav-option').forEach(button => {
+    button.addEventListener('click', () => switchTab(button.dataset.tabTarget));
+  });
+
   const logoutBtn = $('logout-btn');
   if (logoutBtn) logoutBtn.addEventListener('click', onLogout);
 
@@ -3178,11 +3256,30 @@ function bindEvents() {
   // ESC key
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      toggleMoreMenu(false);
+      togglePaletteMenu(false);
+      Object.values(choicesInstances).forEach(instance => {
+        if (instance && typeof instance.hideDropdown === 'function') instance.hideDropdown();
+      });
       $$('.modal-overlay.active').forEach(m => {
         if (m.id !== 'confirm-modal') m.classList.remove('active');
       });
     }
   });
+
+  document.addEventListener('click', event => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (!target.closest('.theme-palette-wrap')) togglePaletteMenu(false);
+    if (!target.closest('.more-nav-wrap')) toggleMoreMenu(false);
+    if (!target.closest('.choices')) {
+      Object.values(choicesInstances).forEach(instance => {
+        if (instance && typeof instance.hideDropdown === 'function') instance.hideDropdown();
+      });
+    }
+  });
+
+  initSelects();
 
   // Column sort
   const tableHead = document.querySelector('#view-customers table thead tr');
