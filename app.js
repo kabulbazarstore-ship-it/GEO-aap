@@ -43,12 +43,193 @@ function normalizeCustomerStatus(value) {
 }
 
 const TXN_TYPE_MAP = {
-  received:  { label: 'دریافت',  sign: +1, cls: 'txn-amount-pos' },
-  paid:      { label: 'پرداخت',  sign: -1, cls: 'txn-amount-neg' },
-  loan:      { label: 'قرض',     sign: -1, cls: 'txn-amount-neg' },
-  remaining: { label: 'باقی',    sign: -1, cls: 'txn-amount-neg' },
-  balance:   { label: 'موجودی',  sign:  0, cls: '' }
+  received:          { label: 'دریافت از مشتری', sign: +1, cls: 'txn-amount-pos' },
+  paid:              { label: 'پرداخت به مشتری', sign: -1, cls: 'txn-amount-neg' },
+  withdrawal:        { label: 'برداشت', sign: -1, cls: 'txn-amount-neg' },
+  office_expense:    { label: 'هزینه دفتر', sign: -1, cls: 'txn-amount-neg' },
+  embassy_payment:   { label: 'پرداخت سفارت', sign: -1, cls: 'txn-amount-neg' },
+  university_payment:{ label: 'پرداخت دانشگاه', sign: -1, cls: 'txn-amount-neg' },
+  commission:        { label: 'کمیسیون', sign: +1, cls: 'txn-amount-pos' },
+  loan_received:     { label: 'قرض دریافت‌شده', sign: +1, cls: 'txn-amount-pos' },
+  loan_paid:         { label: 'قرض پرداخت‌شده', sign: -1, cls: 'txn-amount-neg' },
+  refund:            { label: 'برگشت وجه', sign: -1, cls: 'txn-amount-neg' },
+  settlement:        { label: 'تسویه حساب', sign:  0, cls: '' },
+  transfer:          { label: 'انتقال بین حساب‌ها', sign: 0, cls: '' },
+  loan:              { label: 'قرض (قدیمی)', sign: -1, cls: 'txn-amount-neg' },
+  remaining:         { label: 'باقی (قدیمی)', sign: -1, cls: 'txn-amount-neg' },
+  balance:           { label: 'موجودی (قدیمی)', sign: 0, cls: '' }
 };
+
+const CORE_CURRENCIES = ['USD', 'AFN', 'AED', 'TRY', 'THB'];
+const LEGACY_CURRENCY_CODES = { '$': 'USD', '€': 'EUR', 'تومان': 'IRR' };
+
+function normalizeCurrency(currency) {
+  const value = String(currency || 'USD').trim().toUpperCase();
+  return LEGACY_CURRENCY_CODES[currency] || value;
+}
+
+function customerImpactForTransaction(type, amount) {
+  if (type === 'received' || type === 'loan') return num(amount);
+  if (type === 'paid' || type === 'refund' || type === 'remaining') return -num(amount);
+  return 0;
+}
+
+function getCustomCurrencies() {
+  try {
+    const stored = JSON.parse(localStorage.getItem('geo_custom_currencies_v1') || '[]');
+    return Array.isArray(stored) ? stored.filter(code => /^[A-Z0-9]{3,8}$/.test(code)) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function availableCurrencies() {
+  return Array.from(new Set(CORE_CURRENCIES.concat(getCustomCurrencies(), ['$', '€', 'تومان'])));
+}
+
+function populateCurrencySelect(select, selectedValue) {
+  if (!select) return;
+  if (select.id && choicesInstances[select.id]) {
+    choicesInstances[select.id].destroy();
+    delete choicesInstances[select.id];
+    select.dataset.choicesInitialized = '';
+  }
+  const labels = { USD: 'دالر (USD)', AFN: 'افغانی (AFN)', AED: 'درهم (AED)', TRY: 'لیره ترکیه (TRY)', THB: 'بات تایلند (THB)', '$': 'دالر قدیمی ($)', '€': 'یورو قدیمی (€)', 'تومان': 'تومان قدیمی' };
+  const values = Array.from(new Set(availableCurrencies().concat(selectedValue || [])));
+  select.innerHTML = values.map(code =>
+    '<option value="' + escHtml(code) + '">' + escHtml(labels[code] || code) + '</option>'
+  ).join('');
+  select.value = values.includes(selectedValue) ? selectedValue : 'USD';
+}
+
+function refreshCurrencyFilter() {
+  const select = $('txn-filter-currency');
+  if (!select) return;
+  const current = select.value || 'all';
+  if (choicesInstances[select.id]) {
+    choicesInstances[select.id].destroy();
+    delete choicesInstances[select.id];
+    select.dataset.choicesInitialized = '';
+  }
+  select.innerHTML = '<option value="all">همه ارزها</option>' +
+    availableCurrencies().map(currency => '<option value="' + escHtml(normalizeCurrency(currency)) + '">' +
+      escHtml(normalizeCurrency(currency)) + '</option>').join('');
+  select.value = current;
+  initSelects();
+}
+
+function addCustomCurrency() {
+  if (!isAdminUser()) { toast('افزودن ارز فقط برای مدیر مجاز است', 'error'); return; }
+  const input = $('custom-currency-code');
+  const code = String(input && input.value || '').trim().toUpperCase();
+  if (!/^[A-Z]{3,8}$/.test(code)) {
+    toast('کد ارز باید ۳ تا ۸ حرف انگلیسی باشد', 'error');
+    return;
+  }
+  if (availableCurrencies().includes(code)) {
+    toast('این ارز از قبل موجود است', 'info');
+    return;
+  }
+  try {
+    localStorage.setItem('geo_custom_currencies_v1', JSON.stringify(getCustomCurrencies().concat(code)));
+  } catch (e) {
+    toast('ذخیره ارز در این مرورگر ممکن نشد', 'error');
+    return;
+  }
+  if (input) input.value = '';
+  populateCurrencySelect($('t-currency'), code);
+  refreshCurrencyFilter();
+  initSelects();
+  toast(code + ' به ارزهای این مرورگر افزوده شد', 'success');
+}
+
+function getFinanceTransactions() {
+  const rangeEl = $('txn-filter-range');
+  const typeEl = $('txn-filter-type');
+  const currencyEl = $('txn-filter-currency');
+  const range = rangeEl ? rangeEl.value : 'all';
+  const typeFilter = typeEl ? typeEl.value : 'all';
+  const currencyFilter = currencyEl ? currencyEl.value : 'all';
+  let list = AppState.transactions.slice();
+  if (typeFilter !== 'all') list = list.filter(t => t.type === typeFilter);
+  if (currencyFilter !== 'all') list = list.filter(t => normalizeCurrency(t.currency) === currencyFilter);
+  if (range !== 'all') {
+    const now = new Date();
+    const rangeStart = range === 'today'
+      ? new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+      : now.getTime() - ({ week: 7, month: 30, year: 365 }[range] || 0) * 86400000;
+    list = list.filter(t => {
+      const date = toJSDate(t.date || t.createdAt);
+      return date && date.getTime() >= rangeStart;
+    });
+  }
+  return list.sort((a, b) => {
+    const timeA = (toJSDate(a.date || a.createdAt) || { getTime: () => 0 }).getTime();
+    const timeB = (toJSDate(b.date || b.createdAt) || { getTime: () => 0 }).getTime();
+    return timeB - timeA;
+  });
+}
+
+function summarizeTransactionsByCurrency(transactions) {
+  const summary = new Map();
+  transactions.forEach(transaction => {
+    const currency = normalizeCurrency(transaction.currency);
+    if (!summary.has(currency)) summary.set(currency, { received: 0, outflow: 0, expense: 0, loansIn: 0, loansOut: 0, cashIn: 0, cashOut: 0, bankIn: 0, bankOut: 0, count: 0 });
+    const totals = summary.get(currency);
+    const amount = num(transaction.amount);
+    const incoming = ['received', 'commission', 'loan_received'].includes(transaction.type);
+    const outgoing = ['paid', 'withdrawal', 'office_expense', 'embassy_payment', 'university_payment', 'loan_paid', 'refund', 'remaining'].includes(transaction.type);
+    totals.count++;
+    if (incoming) totals.received += amount;
+    if (outgoing) totals.outflow += amount;
+    if (['office_expense', 'embassy_payment', 'university_payment'].includes(transaction.type)) totals.expense += amount;
+    if (transaction.type === 'loan_received' || transaction.type === 'loan') totals.loansIn += amount;
+    if (transaction.type === 'loan_paid') totals.loansOut += amount;
+    const account = transaction.account === 'bank' ? 'bank' : 'cash';
+    if (incoming) totals[account + 'In'] += amount;
+    if (outgoing) totals[account + 'Out'] += amount;
+    if (transaction.type === 'transfer') {
+      const targetAccount = transaction.toAccount === 'bank' ? 'bank' : 'cash';
+      totals[account + 'Out'] += amount;
+      totals[targetAccount + 'In'] += amount;
+    }
+  });
+  return summary;
+}
+
+function printTransactionReceipt(id) {
+  const txn = AppState.transactions.find(item => item.id === id);
+  if (!txn) { toast('تراکنش یافت نشد', 'error'); return; }
+  const customer = txn.customerId ? getCustomerById(txn.customerId) : null;
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) { toast('پنجره چاپ باز نشد؛ اجازه pop-up را بررسی کنید', 'error'); return; }
+  const rows = [
+    ['شماره', txn.id], ['تاریخ', txn.date || txn.createdAt || '—'], ['نوع', (TXN_TYPE_MAP[txn.type] || {}).label || txn.type],
+    ['مبلغ', fmtMoney(txn.amount, txn.currency)], ['مشتری', customer ? [customer.name, customer.lastName].filter(Boolean).join(' ') : '—'],
+    ['حساب', txn.account === 'bank' ? 'حساب بانکی' : 'صندوق نقدی'],
+    ['حساب مقصد', txn.type === 'transfer' ? (txn.toAccount === 'bank' ? 'حساب بانکی' : 'صندوق نقدی') : '—'],
+    ['روش پرداخت', txn.paymentMethod || '—'],
+    ['سررسید', txn.dueDate || '—'], ['توضیحات', txn.description || '—']
+  ];
+  printWindow.document.write('<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>رسید تراکنش GEO</title><style>body{font-family:system-ui,sans-serif;max-width:680px;margin:32px auto;color:#17212b}h1{text-align:center;color:#0f766e}table{width:100%;border-collapse:collapse}td{padding:10px;border-bottom:1px solid #d5e0e0}td:first-child{font-weight:bold;width:32%}.foot{text-align:center;margin-top:30px;color:#52636b}@media print{button{display:none}}</style><h1>رسید تراکنش</h1><table>' +
+    rows.map(row => '<tr><td>' + escHtml(row[0]) + '</td><td>' + escHtml(String(row[1])) + '</td></tr>').join('') +
+    '</table><p class="foot">Travel Office Pro | GEO</p><script>window.onload=()=>window.print()<\\/script></html>');
+  printWindow.document.close();
+}
+
+function exportFinanceExcel() {
+  if (typeof XLSX === 'undefined') { toast('کتابخانه Excel بارگذاری نشده است', 'error'); return; }
+  const records = getFinanceTransactions();
+  const rows = records.map(t => [
+    t.date || '', t.time || '', (TXN_TYPE_MAP[t.type] || {}).label || t.type,
+    num(t.amount), normalizeCurrency(t.currency), t.customerId || '',
+    t.account || 'cash', t.toAccount || '', t.paymentMethod || '', t.dueDate || '', t.description || ''
+  ]);
+  const worksheet = XLSX.utils.aoa_to_sheet([['تاریخ', 'ساعت', 'نوع', 'مبلغ', 'ارز', 'شناسه مشتری', 'حساب', 'حساب مقصد', 'روش پرداخت', 'سررسید', 'توضیحات'], ...rows]);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'تراکنش‌ها');
+  XLSX.writeFile(workbook, 'geo-transactions-' + todayISO() + '.xlsx');
+}
 
 // ─── App State ───────────────────────────────────────────────
 const AppState = {
@@ -78,6 +259,7 @@ const BOOTSTRAP_ADMIN_UIDS = new Set([
   'w8RYmq2E6edLbh44zBeRGaEYl5o1'
 ]);
 const VALID_USER_ROLES = new Set(['admin', 'staff']);
+let openChoicesId = null;
 
 function isAuthorizedProfile(uid, role) {
   return VALID_USER_ROLES.has(role) &&
@@ -278,9 +460,16 @@ const choicesInstances = {}; // ذخیره نمونه‌های Choices
 
 function initSelects() {
   if (typeof Choices === 'undefined') return;
-  const selects = document.querySelectorAll('select.custom-select, select.filter-select');
+  const selects = document.querySelectorAll('select');
   selects.forEach(select => {
     if (select.dataset.choicesInitialized) return;
+    if (select.id === 'txn-filter-currency') {
+      const current = select.value || 'all';
+      select.innerHTML = '<option value="all">همه ارزها</option>' +
+        availableCurrencies().map(currency => '<option value="' + escHtml(normalizeCurrency(currency)) + '">' +
+          escHtml(normalizeCurrency(currency)) + '</option>').join('');
+      select.value = current;
+    }
     select.dataset.choicesInitialized = 'true';
 
     const choices = new Choices(select, {
@@ -289,20 +478,30 @@ function initSelects() {
       shouldSort: false,
       allowHTML: false,
       closeDropdownOnSelect: true,
-      position: 'auto'
+      position: 'bottom'
     });
 
     if (select.id) {
       choicesInstances[select.id] = choices;
-      if (!select.dataset.geoCloseHandler) {
-        select.addEventListener('change', () => {
-          const current = choicesInstances[select.id];
-          if (current && typeof current.hideDropdown === 'function') current.hideDropdown();
+      select.addEventListener('showDropdown', () => {
+        Object.entries(choicesInstances).forEach(([id, instance]) => {
+          if (id !== select.id && instance && typeof instance.hideDropdown === 'function') instance.hideDropdown();
         });
-        select.dataset.geoCloseHandler = 'true';
-      }
+        openChoicesId = select.id;
+      });
+      select.addEventListener('hideDropdown', () => {
+        if (openChoicesId === select.id) openChoicesId = null;
+      });
+      select.addEventListener('change', () => closeSelectDropdowns());
     }
   });
+}
+
+function closeSelectDropdowns(exceptId) {
+  Object.entries(choicesInstances).forEach(([id, instance]) => {
+    if (id !== exceptId && instance && typeof instance.hideDropdown === 'function') instance.hideDropdown();
+  });
+  if (!exceptId) openChoicesId = null;
 }
 
 function openModal(id) {
@@ -339,19 +538,19 @@ function applyTheme(theme) {
     themeButton.setAttribute('aria-label', label);
   }
   const meta = document.querySelector('meta[name="theme-color"]');
-  const colors = { red: '#7b1d2b', green: '#176b48', blue: '#245b9e', purple: '#6d3fc0' };
+  const colors = { red: '#7b1d2b', green: '#176b48', blue: '#245b9e', teal: '#0f766e' };
   if (meta) meta.setAttribute('content', t === 'dark' ? '#0a0a0a' : colors[document.documentElement.dataset.palette] || colors.red);
   try { if (typeof refreshAllCharts === 'function') refreshAllCharts(); } catch (e) {}
 }
 
 function applyPalette(palette) {
-  const allowed = ['red', 'green', 'blue', 'purple'];
-  const selected = allowed.includes(palette) ? palette : 'red';
+  const allowed = ['red', 'green', 'blue', 'teal'];
+  const selected = palette === 'purple' ? 'teal' : (allowed.includes(palette) ? palette : 'red');
   document.documentElement.setAttribute('data-palette', selected);
   try { localStorage.setItem(K.palette, selected); } catch (e) {}
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta && (document.documentElement.getAttribute('data-theme') || 'light') === 'light') {
-    const colors = { red: '#7b1d2b', green: '#176b48', blue: '#245b9e', purple: '#6d3fc0' };
+    const colors = { red: '#7b1d2b', green: '#176b48', blue: '#245b9e', teal: '#0f766e' };
     meta.setAttribute('content', colors[selected]);
   }
   document.querySelectorAll('[data-palette-choice]').forEach(button => {
@@ -370,6 +569,10 @@ function togglePaletteMenu(forceOpen) {
   const trigger = $('theme-palette-btn');
   if (!menu || !trigger) return;
   const open = typeof forceOpen === 'boolean' ? forceOpen : menu.hidden;
+  if (open) {
+    toggleMoreMenu(false);
+    closeSelectDropdowns();
+  }
   menu.hidden = !open;
   trigger.setAttribute('aria-expanded', String(open));
 }
@@ -421,12 +624,75 @@ async function fbDeleteCustomer(id) {
 async function fbSaveTransaction(txn) {
   const db = geoFbDb();
   const data = Object.assign({}, txn, { updatedAt: nowISO() });
-  await db.collection('transactions').doc(txn.id).set(data, { merge: true });
+  const txnRef = db.collection('transactions').doc(txn.id);
+  const customerIds = Array.from(new Set([txn.customerId, null].filter(Boolean)));
+  await db.runTransaction(async transaction => {
+    const oldSnap = await transaction.get(txnRef);
+    const oldTxn = oldSnap.exists ? oldSnap.data() : null;
+    const ids = Array.from(new Set(customerIds.concat(oldTxn && oldTxn.customerId ? [oldTxn.customerId] : [])));
+    const customerSnaps = new Map();
+    for (const customerId of ids) {
+      customerSnaps.set(customerId, await transaction.get(db.collection('customers').doc(customerId)));
+    }
+
+    const contributions = new Map();
+    const addContribution = (record, direction) => {
+      if (!record || !record.customerId) return;
+      const impact = typeof record.customerImpact === 'number'
+        ? record.customerImpact
+        : customerImpactForTransaction(record.type, record.amount);
+      if (!impact) return;
+      const current = contributions.get(record.customerId) || [];
+      current.push({ amount: impact * direction, currency: normalizeCurrency(record.currency) });
+      contributions.set(record.customerId, current);
+    };
+    addContribution(oldTxn, -1);
+    addContribution(data, 1);
+
+    contributions.forEach((entries, customerId) => {
+      const snapshot = customerSnaps.get(customerId);
+      if (!snapshot || !snapshot.exists) return;
+      const customer = snapshot.data() || {};
+      const customerCurrency = normalizeCurrency(customer.currency || 'USD');
+      const delta = entries.reduce((sum, entry) =>
+        sum + (entry.currency === customerCurrency ? entry.amount : 0), 0);
+      if (!delta) return;
+      transaction.set(db.collection('customers').doc(customerId), {
+        paid: num(customer.paid) + delta,
+        updatedAt: nowISO()
+      }, { merge: true });
+    });
+    transaction.set(txnRef, data, { merge: true });
+  });
 }
 
 async function fbDeleteTransaction(id) {
   const db = geoFbDb();
-  await db.collection('transactions').doc(id).delete();
+  const txnRef = db.collection('transactions').doc(id);
+  await db.runTransaction(async transaction => {
+    const txnSnap = await transaction.get(txnRef);
+    if (!txnSnap.exists) return;
+    const txn = txnSnap.data() || {};
+    let customerSnap = null;
+    let customerRef = null;
+    if (txn.customerId) {
+      customerRef = db.collection('customers').doc(txn.customerId);
+      customerSnap = await transaction.get(customerRef);
+    }
+    if (customerSnap && customerSnap.exists) {
+      const customer = customerSnap.data() || {};
+      const impact = typeof txn.customerImpact === 'number'
+        ? txn.customerImpact
+        : customerImpactForTransaction(txn.type, txn.amount);
+      if (impact && normalizeCurrency(txn.currency) === normalizeCurrency(customer.currency || 'USD')) {
+        transaction.set(customerRef, {
+          paid: num(customer.paid) - impact,
+          updatedAt: nowISO()
+        }, { merge: true });
+      }
+    }
+    transaction.delete(txnRef);
+  });
 }
 
 // Legacy no-ops (kept for backwards compatibility with Part 2/3)
@@ -617,6 +883,7 @@ function showApp() {
     : 'کاربر';
 
   applyRoleUI();
+  requestAnimationFrame(updateNavSpotlight);
   try { if (typeof updateDateBadge === 'function') updateDateBadge(); } catch (e) {}
   try { if (typeof refreshAll === 'function') refreshAll(); } catch (e) {}
 }
@@ -809,6 +1076,7 @@ function switchTab(tab) {
   $$('.nav-item').forEach(n => n.classList.remove('active'));
   const navEl = $('nav-' + tab) || (['finance', 'reports', 'followup', 'whatsapp', 'more'].includes(tab) ? $('nav-more') : null);
   if (navEl) navEl.classList.add('active');
+  updateNavSpotlight();
 
   setTimeout(() => {
     try {
@@ -823,11 +1091,26 @@ function switchTab(tab) {
   if (target) target.scrollTop = 0;
 }
 
+function updateNavSpotlight() {
+  const nav = document.querySelector('.bottom-nav');
+  const spotlight = $('nav-spotlight');
+  const active = nav && nav.querySelector('.nav-item.active');
+  if (!nav || !spotlight || !active) return;
+  const navRect = nav.getBoundingClientRect();
+  const itemRect = active.getBoundingClientRect();
+  const offset = itemRect.left + itemRect.width / 2 - navRect.left - spotlight.offsetWidth / 2;
+  spotlight.style.transform = 'translateX(' + Math.max(0, offset) + 'px)';
+}
+
 function toggleMoreMenu(forceOpen) {
   const menu = $('more-nav-menu');
   const trigger = $('nav-more');
   if (!menu || !trigger) return;
   const open = typeof forceOpen === 'boolean' ? forceOpen : menu.hidden;
+  if (open) {
+    togglePaletteMenu(false);
+    closeSelectDropdowns();
+  }
   menu.hidden = !open;
   trigger.setAttribute('aria-expanded', String(open));
 }
@@ -1566,21 +1849,21 @@ function renderHomeStatusChart() {
 }
 
 function renderHomeFinanceChart() {
-  let received = 0, paid = 0, loan = 0;
-  AppState.transactions.forEach(t => {
-    const a = num(t.amount);
-    if (t.type === 'received') received += a;
-    else if (t.type === 'paid') paid += a;
-    else if (t.type === 'loan') loan += a;
+  const summaries = summarizeTransactionsByCurrency(AppState.transactions);
+  const labels = [];
+  const data = [];
+  Array.from(summaries.entries()).forEach(([currency, totals]) => {
+    labels.push(currency + ' دریافت', currency + ' خروجی');
+    data.push(totals.received, totals.outflow);
   });
 
   makeChart('homeFinance', 'home-finance-chart', {
     type: 'bar',
     data: {
-      labels: ['دریافت', 'پرداخت', 'قرض'],
+      labels: labels,
       datasets: [{
-        data: [received, paid, loan],
-        backgroundColor: ['#2b5a45', '#dc2626', '#4a6572'],
+        data: data,
+        backgroundColor: labels.map((_, index) => index % 2 ? '#dc2626' : getComputedStyle(document.documentElement).getPropertyValue('--maroon').trim()),
         borderRadius: 6
       }]
     },
@@ -1650,9 +1933,7 @@ function populateCustomerDropdown(selectedId) {
 }
 
 function calculateImpact(type, amount) {
-  if (type === 'received') return +num(amount);
-  if (type === 'paid')     return -num(amount);
-  return 0;
+  return customerImpactForTransaction(type, amount);
 }
 
 function getStoredImpact(txn) {
@@ -1667,12 +1948,26 @@ function openTransactionModal(txnId) {
     fieldIds.forEach(id => { const el = $(id); if (el) el.value = ''; });
 
     const typeEl = $('t-type');     if (typeEl) typeEl.value = 'received';
-    const currEl = $('t-currency'); if (currEl) currEl.value = '$';
+    const currEl = $('t-currency'); populateCurrencySelect(currEl, 'USD');
+    ['t-account', 't-target-account', 't-payment-method', 't-due-date', 't-installment'].forEach(id => {
+      const field = $(id);
+      if (field) field.value = '';
+    });
     ['err-t-name', 'err-t-amount'].forEach(id => {
       const el = $(id); if (el) el.textContent = '';
     });
 
     const titleEl = $('transaction-modal-title');
+    const selectValue = (id, value) => {
+      const select = $(id);
+      if (!select) return;
+      select.value = value;
+      if (choicesInstances[id]) choicesInstances[id].setChoiceByValue(value);
+    };
+    selectValue('t-type', 'received');
+    selectValue('t-account', 'cash');
+    selectValue('t-target-account', 'bank');
+    selectValue('t-payment-method', 'cash');
 
     if (txnId) {
       const t = AppState.transactions.find(x => x.id === txnId);
@@ -1681,14 +1976,19 @@ function openTransactionModal(txnId) {
       const setVal = (id, v) => { const el = $(id); if (el) el.value = v; };
       setVal('t-id', t.id);
       setVal('t-name', t.name || '');
-      if (typeEl) typeEl.value = t.type || 'received';
-      if (currEl) currEl.value = t.currency || '$';
+      selectValue('t-type', t.type || 'received');
+      populateCurrencySelect(currEl, t.currency || '$');
+      selectValue('t-account', t.account || 'cash');
+      selectValue('t-payment-method', t.paymentMethod || 'cash');
       setVal('t-amount', t.amount != null ? t.amount : '');
       setVal('t-recipient', t.recipient || '');
       setVal('t-sender-name', t.senderName || '');
       setVal('t-recipient2', t.recipient2 || '');
       setVal('t-sender2', t.sender2 || '');
       setVal('t-description', t.description || '');
+      selectValue('t-target-account', t.toAccount || 'bank');
+      setVal('t-due-date', t.dueDate || '');
+      setVal('t-installment', t.installment || '');
 
       populateCustomerDropdown(t.customerId || '');
       if (titleEl) titleEl.textContent = 'ویرایش تراکنش';
@@ -1718,6 +2018,10 @@ async function saveTransaction() {
     const rec2El   = $('t-recipient2');
     const send2El  = $('t-sender2');
     const descEl   = $('t-description');
+    const accountEl = $('t-account');
+    const methodEl = $('t-payment-method');
+    const dueEl = $('t-due-date');
+    const installmentEl = $('t-installment');
     const idEl     = $('t-id');
 
     const name        = nameEl ? nameEl.value.trim() : '';
@@ -1730,7 +2034,19 @@ async function saveTransaction() {
     const recipient2  = rec2El ? rec2El.value.trim() : '';
     const sender2     = send2El ? send2El.value.trim() : '';
     const description = descEl ? descEl.value.trim() : '';
+    const account = accountEl ? accountEl.value : 'cash';
+    const targetAccountEl = $('t-target-account');
+    const toAccount = targetAccountEl ? targetAccountEl.value : '';
+    const paymentMethod = methodEl ? methodEl.value : 'cash';
+    const dueDate = dueEl ? dueEl.value : '';
+    const installment = installmentEl ? installmentEl.value.trim() : '';
     const editingId   = idEl ? idEl.value : '';
+    const customer = customerId ? getCustomerById(customerId) : null;
+    if (customer && normalizeCurrency(currency) !== normalizeCurrency(customer.currency || 'USD') &&
+        ['received', 'paid', 'refund', 'loan'].includes(type)) {
+      toast('ارز تراکنش باید با ارز پرونده مشتری یکسان باشد تا مانده به‌درستی به‌روزرسانی شود', 'error');
+      return;
+    }
 
     // 2) Clear errors
     const errName = $('err-t-name');
@@ -1742,6 +2058,7 @@ async function saveTransaction() {
     let hasError = false;
     if (!name) { if (errName) errName.textContent = 'نام تراکنش الزامی است'; hasError = true; }
     if (!amount || amount <= 0) { if (errAmt) errAmt.textContent = 'مقدار باید بزرگتر از صفر باشد'; hasError = true; }
+    if (type === 'transfer' && account === toAccount) { toast('حساب مبدأ و مقصد باید متفاوت باشند', 'error'); return; }
     if (!TXN_TYPE_MAP[type]) { toast('نوع تراکنش نامعتبر است', 'error'); return; }
     if (hasError) { toast('لطفاً خطاها را برطرف کنید', 'error'); return; }
 
@@ -1753,40 +2070,7 @@ async function saveTransaction() {
     if (saveBtn) { saveBtn.disabled = true; saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> در حال ثبت...'; }
 
     try {
-      // 5) Compute delta per customer (safe against race conditions)
-      const deltaByCustomer = {};
-
-      // If editing, revert old impact
-      if (editingId) {
-        const oldTxn = AppState.transactions.find(t => t.id === editingId);
-        if (oldTxn && oldTxn.customerId) {
-          const oldImpact = getStoredImpact(oldTxn);
-          if (oldImpact) {
-            deltaByCustomer[oldTxn.customerId] = (deltaByCustomer[oldTxn.customerId] || 0) - oldImpact;
-          }
-        }
-      }
-
-      // Add new impact
-      const newImpact = customerId ? calculateImpact(type, amount) : 0;
-      if (newImpact && customerId) {
-        deltaByCustomer[customerId] = (deltaByCustomer[customerId] || 0) + newImpact;
-      }
-
-      // 6) Apply deltas (fresh read from Firestore to avoid stale state)
-      for (const cid of Object.keys(deltaByCustomer)) {
-        const delta = deltaByCustomer[cid];
-        if (!delta) continue;
-        const freshCust = await fbGetCustomer(cid);
-        if (!freshCust) continue;
-        const updated = Object.assign({}, freshCust, {
-          paid: num(freshCust.paid) + delta,
-          updatedAt: nowISO()
-        });
-        await fbSaveCustomer(updated);
-      }
-
-      // 7) Build transaction
+      // The transaction record and linked customer balance are saved atomically below.
       const now = new Date();
       const dateStr = toDateInput(now);
       const timeStr = String(now.getHours()).padStart(2, '0') + ':' +
@@ -1795,6 +2079,7 @@ async function saveTransaction() {
       const oldTxnForCreatedAt = editingId
         ? (AppState.transactions.find(t => t.id === editingId) || {})
         : {};
+      const newImpact = customerId ? customerImpactForTransaction(type, amount) : 0;
 
       const txn = {
         id: editingId || uid('txn'),
@@ -1803,13 +2088,17 @@ async function saveTransaction() {
         recipient: recipient, senderName: senderName,
         recipient2: recipient2, sender2: sender2,
         description: description,
+        account: account,
+        toAccount: type === 'transfer' ? toAccount : '',
+        paymentMethod: paymentMethod,
+        dueDate: dueDate || '',
+        installment: installment || '',
         date: dateStr, time: timeStr,
         customerImpact: newImpact,
         createdAt: oldTxnForCreatedAt.createdAt || nowISO(),
         updatedAt: nowISO()
       };
 
-      // 8) Save transaction
       await fbSaveTransaction(txn);
 
       closeModal('transaction-modal');
@@ -1839,21 +2128,6 @@ function deleteTransaction(id) {
       try {
         if (!geoFbAvailable()) { toast('Firebase در دسترس نیست', 'error'); return; }
 
-        // Revert impact on customer (fresh read)
-        if (t.customerId) {
-          const impact = getStoredImpact(t);
-          if (impact) {
-            const freshCust = await fbGetCustomer(t.customerId);
-            if (freshCust) {
-              const updated = Object.assign({}, freshCust, {
-                paid: num(freshCust.paid) - impact,
-                updatedAt: nowISO()
-              });
-              await fbSaveCustomer(updated);
-            }
-          }
-        }
-
         await fbDeleteTransaction(id);
         toast('تراکنش حذف شد ✓', 'success');
       } catch (e) {
@@ -1868,41 +2142,7 @@ function renderTransactions() {
   const tbody = $('transaction-list-body');
   if (!tbody) return;
 
-  const rangeEl = $('txn-filter-range');
-  const typeEl = $('txn-filter-type');
-  const range = rangeEl ? rangeEl.value : 'all';
-  const typeFilter = typeEl ? typeEl.value : 'all';
-
-  let list = AppState.transactions.slice();
-
-  if (typeFilter !== 'all') list = list.filter(t => t.type === typeFilter);
-
-  if (range !== 'all') {
-    const now = new Date();
-    if (range === 'today') {
-      const todayStr = toDateInput(now);
-      list = list.filter(t => (t.date || '') === todayStr);
-    } else {
-      let ms = 0;
-      if (range === 'week') ms = 7 * 86400000;
-      if (range === 'month') ms = 30 * 86400000;
-      if (range === 'year') ms = 365 * 86400000;
-      const cutoff = now.getTime() - ms;
-      list = list.filter(t => {
-        const dt = toJSDate(t.date || t.createdAt);
-        return dt && dt.getTime() >= cutoff;
-      });
-    }
-  }
-
-  list.sort((a, b) => {
-    const ta = (toJSDate(a.date || a.createdAt) || { getTime: () => 0 }).getTime();
-    const tb = (toJSDate(b.date || b.createdAt) || { getTime: () => 0 }).getTime();
-    if (tb !== ta) return tb - ta;
-    const ca = (toJSDate(b.createdAt) || { getTime: () => 0 }).getTime();
-    const cb = (toJSDate(a.createdAt) || { getTime: () => 0 }).getTime();
-    return ca - cb;
-  });
+  const list = getFinanceTransactions();
 
   if (list.length === 0) {
     tbody.innerHTML = '<tr><td colspan="8" class="empty-state">' +
@@ -1918,12 +2158,8 @@ function renderTransactions() {
       ? (safe(customer.name) + ' ' + safe(customer.lastName)).trim()
       : '—';
 
-    const amountCls = t.type === 'received'
-      ? 'txn-amount-pos'
-      : (t.type === 'paid' || t.type === 'loan' || t.type === 'remaining')
-        ? 'txn-amount-neg' : '';
-    const sign = t.type === 'received' ? '+' :
-                 (t.type === 'paid' || t.type === 'loan' || t.type === 'remaining') ? '−' : '';
+    const amountCls = typeInfo.cls || '';
+    const sign = typeInfo.sign > 0 ? '+' : (typeInfo.sign < 0 ? '−' : '');
 
     const party = t.senderName || t.recipient || '—';
     const descShort = (t.description || '').slice(0, 30);
@@ -1938,7 +2174,8 @@ function renderTransactions() {
       '<td title="' + escHtml(t.description || '') + '">' + escHtml(descShort || '—') + '</td>' +
       '<td>' +
         '<button class="btn-action edit" onclick="openTransactionModal(\'' + escHtml(t.id) + '\')" title="ویرایش"><i class="fas fa-pen"></i></button> ' +
-        '<button class="btn-action delete" onclick="deleteTransaction(\'' + escHtml(t.id) + '\')" title="حذف"><i class="fas fa-trash"></i></button>' +
+        '<button class="btn-action view" onclick="printTransactionReceipt(\'' + escHtml(t.id) + '\')" title="چاپ رسید"><i class="fas fa-print"></i></button> ' +
+        '<button class="btn-action delete" data-admin-only onclick="deleteTransaction(\'' + escHtml(t.id) + '\')" title="حذف"><i class="fas fa-trash"></i></button>' +
       '</td>' +
     '</tr>';
   }).join('');
@@ -1952,38 +2189,104 @@ function renderTransactions() {
 function refreshFinance() {
   const sumEl = $('finance-summary');
   if (sumEl) {
-    let received = 0, paid = 0, loan = 0, remaining = 0, balance = 0;
-    AppState.transactions.forEach(t => {
-      const a = num(t.amount);
-      if (t.type === 'received') received += a;
-      else if (t.type === 'paid') paid += a;
-      else if (t.type === 'loan') loan += a;
-      else if (t.type === 'remaining') remaining += a;
-      else if (t.type === 'balance') balance += a;
-    });
-    const net = received - paid - loan;
-
-    const card = (label, value, cls) =>
-      '<div class="report-mini">' +
-        '<div class="rm-label">' + label + '</div>' +
-        '<div class="rm-value ' + (cls || '') + '">' + value + '</div>' +
-      '</div>';
-
-    sumEl.innerHTML =
-      card('کل دریافت', fmtNum(received) + ' 💵', 'money-pos') +
-      card('کل پرداخت', fmtNum(paid) + ' 💸', 'money-neg') +
-      card('قرض', fmtNum(loan)) +
-      card('موجودی خالص', fmtNum(net), net >= 0 ? 'money-pos' : 'money-neg') +
-      card('تعداد تراکنش', fmtNum(AppState.transactions.length));
+    const summaries = summarizeTransactionsByCurrency(AppState.transactions);
+    sumEl.innerHTML = Array.from(summaries.entries()).map(([currency, totals]) =>
+      '<div class="currency-summary-card">' +
+        '<h4>' + escHtml(currency) + '</h4>' +
+        '<div><span>دریافت و درآمد</span><strong class="money-pos">' + fmtNum(totals.received) + '</strong></div>' +
+        '<div><span>خروجی</span><strong class="money-neg">' + fmtNum(totals.outflow) + '</strong></div>' +
+        '<div><span>هزینه‌ها</span><strong>' + fmtNum(totals.expense) + '</strong></div>' +
+        '<div><span>صندوق ورودی / خروجی</span><strong>' + fmtNum(totals.cashIn) + ' / ' + fmtNum(totals.cashOut) + '</strong></div>' +
+        '<div><span>بانک ورودی / خروجی</span><strong>' + fmtNum(totals.bankIn) + ' / ' + fmtNum(totals.bankOut) + '</strong></div>' +
+        '<div><span>قرض دریافتی/پرداختی</span><strong>' + fmtNum(totals.loansIn) + ' / ' + fmtNum(totals.loansOut) + '</strong></div>' +
+        '<div><span>تعداد تراکنش</span><strong>' + fmtNum(totals.count) + '</strong></div>' +
+      '</div>'
+    ).join('') || '<div class="report-mini">هنوز تراکنشی ثبت نشده است</div>';
   }
 
+  renderFinancePeriodSummary();
+  renderFinanceDueSummary();
+  renderFinanceDebtSummary();
   renderFinanceChart();
   renderTransactions();
 }
 
+function renderFinancePeriodSummary() {
+  const root = $('finance-period-summary');
+  if (!root) return;
+  const now = new Date();
+  const year = now.getFullYear();
+  const records = AppState.transactions;
+  const periods = [
+    { label: 'امروز', start: new Date(year, now.getMonth(), now.getDate()).getTime(), end: now.getTime() },
+    { label: 'ماه جاری', start: new Date(year, now.getMonth(), 1).getTime(), end: now.getTime() },
+    { label: 'سال جاری', start: new Date(year, 0, 1).getTime(), end: now.getTime() }
+  ];
+  root.innerHTML = periods.map(period => {
+    const totals = summarizeTransactionsByCurrency(records.filter(transaction => {
+      const date = toJSDate(transaction.date || transaction.createdAt);
+      return date && date.getTime() >= period.start && date.getTime() <= period.end;
+    }));
+    return '<div class="period-summary-card"><h4>' + period.label + '</h4>' +
+      (Array.from(totals.entries()).map(([currency, value]) =>
+        '<p><strong>' + escHtml(currency) + '</strong> — دریافت ' + fmtNum(value.received) + '، خروجی ' + fmtNum(value.outflow) + '</p>'
+      ).join('') || '<p>تراکنشی نیست</p>') + '</div>';
+  }).join('');
+}
+
+function renderFinanceDueSummary() {
+  const root = $('finance-due-summary');
+  if (!root) return;
+  const today = toDateInput(new Date());
+  const dueItems = AppState.transactions
+    .filter(transaction => transaction.dueDate && transaction.dueDate <= today && num(transaction.amount) > 0)
+    .sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
+  root.innerHTML = dueItems.length ? '<div class="table-responsive"><table style="min-width:100%"><thead><tr><th>سررسید</th><th>نوع</th><th>مبلغ</th><th>حساب</th><th>قسط</th></tr></thead><tbody>' +
+    dueItems.map(transaction => '<tr><td>' + escHtml(transaction.dueDate) + '</td><td>' +
+      escHtml((TXN_TYPE_MAP[transaction.type] || {}).label || transaction.type) + '</td><td>' +
+      escHtml(fmtMoney(transaction.amount, transaction.currency)) + '</td><td>' +
+      (transaction.account === 'bank' ? 'بانک' : 'صندوق') + '</td><td>' +
+      escHtml(transaction.installment || '—') + '</td></tr>').join('') + '</tbody></table></div>'
+    : '<p class="text-muted">سررسید ثبت‌شده‌ای برای امروز یا گذشته وجود ندارد.</p>';
+}
+
+function renderFinanceDebtSummary() {
+  const root = $('finance-debt-summary');
+  if (!root) return;
+  const byCurrency = new Map();
+  AppState.customers.forEach(customer => {
+    const currency = normalizeCurrency(customer.currency || 'USD');
+    const remaining = num(customer.total) - num(customer.paid);
+    if (!byCurrency.has(currency)) byCurrency.set(currency, { receivable: 0, payable: 0, receivableCount: 0, payableCount: 0 });
+    const totals = byCurrency.get(currency);
+    if (remaining > 0) { totals.receivable += remaining; totals.receivableCount++; }
+    if (remaining < 0) { totals.payable += Math.abs(remaining); totals.payableCount++; }
+  });
+  root.innerHTML = Array.from(byCurrency.entries()).map(([currency, totals]) =>
+    '<div class="currency-summary-card"><h4>' + escHtml(currency) + '</h4>' +
+    '<p>مطالبات از مشتریان: <strong>' + fmtNum(totals.receivable) + '</strong> (' + fmtNum(totals.receivableCount) + ' مشتری)</p>' +
+    '<p>بستانکاری مشتریان: <strong>' + fmtNum(totals.payable) + '</strong> (' + fmtNum(totals.payableCount) + ' مشتری)</p></div>'
+  ).join('') || '<p class="text-muted">داده مالی مشتری موجود نیست.</p>';
+}
+
+function printFinanceReport() {
+  const records = getFinanceTransactions();
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) { toast('پنجره چاپ باز نشد؛ اجازه pop-up را بررسی کنید', 'error'); return; }
+  const rows = records.map(transaction => '<tr><td>' + escHtml(transaction.date || '') + '</td><td>' +
+    escHtml((TXN_TYPE_MAP[transaction.type] || {}).label || transaction.type) + '</td><td>' +
+    escHtml(fmtMoney(transaction.amount, transaction.currency)) + '</td><td>' +
+    escHtml(transaction.account === 'bank' ? 'بانک' : 'صندوق') + '</td><td>' +
+    escHtml(transaction.description || '') + '</td></tr>').join('');
+  printWindow.document.write('<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>گزارش مالی GEO</title><style>body{font-family:system-ui,sans-serif;margin:24px;color:#17212b}h1{color:#0f766e}table{width:100%;border-collapse:collapse}th,td{padding:8px;border:1px solid #d5e0e0;text-align:right}th{background:#e6f4f1}@media print{body{margin:8mm}}</style><h1>گزارش مالی GEO</h1><p>تراکنش‌ها: ' +
+    fmtNum(records.length) + '</p><table><thead><tr><th>تاریخ</th><th>نوع</th><th>مبلغ</th><th>حساب</th><th>توضیحات</th></tr></thead><tbody>' +
+    rows + '</tbody></table><script>window.onload=()=>window.print()<\\/script></html>');
+  printWindow.document.close();
+}
+
 function renderFinanceChart() {
   const now = new Date();
-  const months = [], receivedData = [], paidData = [];
+  const months = [], receivedData = [];
 
   for (let i = 5; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
@@ -1996,27 +2299,32 @@ function renderFinanceChart() {
     }
     months.push(label);
 
-    const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-    let r = 0, p = 0;
-    AppState.transactions.forEach(t => {
-      if (!t.date) return;
-      if (String(t.date).slice(0, 7) === key) {
-        if (t.type === 'received') r += num(t.amount);
-        if (t.type === 'paid') p += num(t.amount);
-      }
-    });
-    receivedData.push(r);
-    paidData.push(p);
+    const totalsByCurrency = summarizeTransactionsByCurrency(AppState.transactions.filter(t => {
+      const dt = toJSDate(t.date);
+      return dt && dt.getFullYear() === d.getFullYear() && dt.getMonth() === d.getMonth();
+    }));
+    receivedData.push(totalsByCurrency);
   }
 
+  const chartCurrencies = Array.from(new Set(AppState.transactions.map(t => normalizeCurrency(t.currency))));
+  const chartDatasets = chartCurrencies.flatMap((currency, index) => {
+    const color = index === 0 ? getComputedStyle(document.documentElement).getPropertyValue('--maroon').trim() : ['#0f766e', '#245b9e', '#b45309', '#6b7280'][index % 4];
+    return [
+      { label: 'دریافت ' + currency, data: receivedData.map(totals => {
+        const bucket = totals.get(currency);
+        return bucket ? bucket.received : 0;
+      }), backgroundColor: color, borderRadius: 4 },
+      { label: 'خروجی ' + currency, data: receivedData.map(totals => {
+        const bucket = totals.get(currency);
+        return bucket ? bucket.outflow : 0;
+      }), backgroundColor: 'rgba(220,38,38,0.65)', borderRadius: 4 }
+    ];
+  });
   makeChart('finance', 'finance-chart', {
     type: 'bar',
     data: {
       labels: months,
-      datasets: [
-        { label: 'دریافت', data: receivedData, backgroundColor: '#2b5a45', borderRadius: 5 },
-        { label: 'پرداخت', data: paidData, backgroundColor: '#dc2626', borderRadius: 5 }
-      ]
+      datasets: chartDatasets
     },
     options: {
       responsive: true,
@@ -2055,30 +2363,15 @@ function renderFinanceChart() {
 function refreshReports() {
   const sumEl = $('financial-breakdown');
   if (sumEl) {
-    let received = 0, paid = 0, loan = 0, remaining = 0, balance = 0;
-    AppState.transactions.forEach(t => {
-      const a = num(t.amount);
-      if (t.type === 'received') received += a;
-      else if (t.type === 'paid') paid += a;
-      else if (t.type === 'loan') loan += a;
-      else if (t.type === 'remaining') remaining += a;
-      else if (t.type === 'balance') balance += a;
-    });
-    const net = received - paid - loan;
-
-    const card = (label, value, cls) =>
-      '<div class="report-mini">' +
-        '<div class="rm-label">' + label + '</div>' +
-        '<div class="rm-value ' + (cls || '') + '">' + value + '</div>' +
-      '</div>';
-
-    sumEl.innerHTML =
-      card('دریافت', fmtNum(received), 'money-pos') +
-      card('پرداخت', fmtNum(paid), 'money-neg') +
-      card('قرض', fmtNum(loan)) +
-      card('باقی', fmtNum(remaining)) +
-      card('موجودی', fmtNum(balance)) +
-      card('خالص', fmtNum(net), net >= 0 ? 'money-pos' : 'money-neg');
+    const summaries = summarizeTransactionsByCurrency(AppState.transactions);
+    sumEl.innerHTML = Array.from(summaries.entries()).map(([currency, totals]) =>
+      '<div class="currency-summary-card"><h4>' + escHtml(currency) + '</h4>' +
+      '<p>دریافت/درآمد: <strong class="money-pos">' + fmtNum(totals.received) + '</strong></p>' +
+      '<p>خروجی: <strong class="money-neg">' + fmtNum(totals.outflow) + '</strong></p>' +
+      '<p>هزینه‌ها: <strong>' + fmtNum(totals.expense) + '</strong></p>' +
+      '<p>صندوق ورودی/خروجی: ' + fmtNum(totals.cashIn) + ' / ' + fmtNum(totals.cashOut) + '</p>' +
+      '<p>بانک ورودی/خروجی: ' + fmtNum(totals.bankIn) + ' / ' + fmtNum(totals.bankOut) + '</p></div>'
+    ).join('') || '<div class="report-mini">هنوز تراکنشی ثبت نشده است</div>';
   }
 
   const warnBody = $('warning-body');
@@ -2921,7 +3214,9 @@ function renderAdminUsers() {
       '<td>' +
         '<button class="btn-action edit" onclick="editUser(\'' + escHtml(u.uid) + '\')" title="ویرایش"><i class="fas fa-pen"></i></button> ' +
         '<button class="btn-action view" onclick="sendUserPasswordReset(\'' + escHtml(u.uid) + '\')" title="ارسال ایمیل تغییر رمز"><i class="fas fa-key"></i></button> ' +
-        '<button class="btn-action delete" onclick="deleteUser(\'' + escHtml(u.uid) + '\')" title="حذف"><i class="fas fa-trash"></i></button>' +
+        (BOOTSTRAP_ADMIN_UIDS.has(u.uid)
+          ? ''
+          : '<button class="btn-action delete" onclick="deleteUser(\'' + escHtml(u.uid) + '\')" title="حذف کاربر" aria-label="حذف کاربر"><i class="fas fa-trash"></i></button>') +
       '</td>' +
     '</tr>'
   ).join('');
@@ -3086,6 +3381,10 @@ async function sendUserPasswordReset(uid) {
 
 function deleteUser(uid) {
   if (!isAdminUser()) { toast('دسترسی مدیر لازم است', 'error'); return; }
+  if (BOOTSTRAP_ADMIN_UIDS.has(uid)) {
+    toast('حذف مدیر اصلی مجاز نیست', 'error');
+    return;
+  }
   const u = AppState.users.find(x => x.uid === uid);
   if (!u) return;
 
@@ -3102,8 +3401,8 @@ function deleteUser(uid) {
   confirmAction(
     'حذف کاربر',
     'کاربر "' + u.name + '" از لیست حذف شود؟\n\n' +
-    '⚠️ توجه: حساب Firebase Auth کاربر حذف نمی‌شود (این فقط از Firebase Console امکان‌پذیر است). ' +
-    'ولی این کاربر دیگر دسترسی مدیریتی نخواهد داشت.',
+    '⚠️ این عملیات فقط سند Firestore را حذف می‌کند؛ حساب Firebase Authentication از مرورگر حذف نمی‌شود و باید جداگانه از Firebase Console یا ابزار مدیریتی امن حذف شود. ' +
+    'پس از حذف سند، قواعد دسترسی مبتنی بر نقش باید دسترسی این حساب را رد کنند.',
     async () => {
       try {
         if (!geoFbAvailable()) { toast('Firebase در دسترس نیست', 'error'); return; }
@@ -3258,9 +3557,7 @@ function bindEvents() {
     if (e.key === 'Escape') {
       toggleMoreMenu(false);
       togglePaletteMenu(false);
-      Object.values(choicesInstances).forEach(instance => {
-        if (instance && typeof instance.hideDropdown === 'function') instance.hideDropdown();
-      });
+      closeSelectDropdowns();
       $$('.modal-overlay.active').forEach(m => {
         if (m.id !== 'confirm-modal') m.classList.remove('active');
       });
@@ -3272,14 +3569,14 @@ function bindEvents() {
     if (!(target instanceof Element)) return;
     if (!target.closest('.theme-palette-wrap')) togglePaletteMenu(false);
     if (!target.closest('.more-nav-wrap')) toggleMoreMenu(false);
-    if (!target.closest('.choices')) {
-      Object.values(choicesInstances).forEach(instance => {
-        if (instance && typeof instance.hideDropdown === 'function') instance.hideDropdown();
-      });
-    }
+    const activeChoices = Object.entries(choicesInstances).find(([, instance]) =>
+      instance && instance.containerOuter && instance.containerOuter.element.contains(target));
+    closeSelectDropdowns(activeChoices ? activeChoices[0] : null);
   });
 
   initSelects();
+  window.addEventListener('resize', updateNavSpotlight);
+  requestAnimationFrame(updateNavSpotlight);
 
   // Column sort
   const tableHead = document.querySelector('#view-customers table thead tr');
@@ -3357,6 +3654,7 @@ Object.assign(window, {
   // Transactions
   openTransactionModal, saveTransaction, deleteTransaction, renderTransactions,
   populateCustomerDropdown, calculateImpact, getStoredImpact,
+  addCustomCurrency, printTransactionReceipt, exportFinanceExcel, printFinanceReport,
   // CV Parser
   parseToForm, parseAndSaveDirect, generateWordCV,
   // Exports
