@@ -193,7 +193,7 @@
             </div>
         </div>
 
-        <div class="section-title" id="secret-trigger" style="cursor:pointer; user-select:none;" title="دسترسی مدیریت (۷ بار کلیک)">
+        <div class="section-title" id="secret-trigger" data-admin-only hidden style="cursor:pointer; user-select:none;" title="دسترسی مدیریت (۷ بار کلیک)">
             <svg class="svg-icon" viewBox="0 0 512 512"><path d="M0 96C0 60.7 28.7 32 64 32H448c35.3 0 64 28.7 64 64V416c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64V96zm64 64V416H448V160H64zm96 64a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zm128 0a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zm-128 96a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zm128 0a32 32 0 1 1 64 0 32 32 0 1 1 -64 0z"/></svg> دسترسی سریع
         </div>
         <div class="qa-grid">
@@ -640,6 +640,7 @@
                 <div class="form-grid">
                     <div class="form-group"><label>نام و تخلص</label><input type="text" id="admin-user-name" autocomplete="off"></div>
                     <div class="form-group"><label>ایمیل</label><input type="email" id="admin-user-email" dir="ltr" autocomplete="off"></div>
+                    <div class="form-group"><label for="admin-user-role">نقش</label><select id="admin-user-role" class="custom-select"><option value="staff" selected>کارمند</option><option value="admin">مدیر</option></select></div>
                     <div class="form-group" id="pwd-group"><label>رمز عبور (حداقل ۶ کاراکتر)</label><input type="password" id="admin-user-password" dir="ltr" autocomplete="new-password"></div>
                 </div>
                 <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">

@@ -72,6 +72,37 @@ const AppState = {
   unsubUsers: null
 };
 
+const BOOTSTRAP_ADMIN_UIDS = new Set([
+  'Ac42h5lFYiQimrlPGcw9knSjoRx2',
+  'w8RYmq2E6edLbh44zBeRGaEYl5o1'
+]);
+const VALID_USER_ROLES = new Set(['admin', 'staff']);
+
+function isAuthorizedProfile(uid, role) {
+  return VALID_USER_ROLES.has(role) &&
+    (!BOOTSTRAP_ADMIN_UIDS.has(uid) || role === 'admin');
+}
+
+function isAdminUser() {
+  return !!AppState.currentUser && AppState.currentUser.role === 'admin';
+}
+
+function applyRoleUI() {
+  const admin = isAdminUser();
+  document.querySelectorAll('[data-admin-only]').forEach(el => {
+    el.hidden = !admin;
+  });
+  [
+    '#table-body .btn-action.delete',
+    '#transaction-list-body .btn-action.delete',
+    '#admin-users-body .btn-action.delete'
+  ].forEach(selector => {
+    document.querySelectorAll(selector).forEach(button => {
+      button.hidden = !admin;
+    });
+  });
+}
+
 // ─── Utilities ───────────────────────────────────────────────
 const $  = (id) => document.getElementById(id);
 const $$ = (sel) => document.querySelectorAll(sel);
@@ -349,7 +380,8 @@ function saveUsers()        { /* superseded by direct Firestore writes */ }
 
 // ─── Firestore Real-time Listeners ───────────────────────────
 function startFirestoreListeners() {
-  if (!geoFbAvailable() || !AppState.fbUser) return;
+  if (!geoFbAvailable() || !AppState.fbUser || !AppState.currentUser ||
+      !isAuthorizedProfile(AppState.fbUser.uid, AppState.currentUser.role)) return;
   stopFirestoreListeners();
   const db = geoFbDb();
 
@@ -393,21 +425,23 @@ function startFirestoreListeners() {
     }
   );
 
-  AppState.unsubUsers = db.collection('users').onSnapshot(
-    snapshot => {
-      const list = [];
-      snapshot.forEach(doc => {
-        const data = doc.data() || {};
-        data.uid = doc.id;
-        list.push(data);
-      });
-      AppState.users = list;
-      try { if (typeof renderAdminUsers === 'function') renderAdminUsers(); } catch (e) {}
-    },
-    err => {
-      console.warn('[GEO] users listener error:', err);
-    }
-  );
+  if (isAdminUser()) {
+    AppState.unsubUsers = db.collection('users').onSnapshot(
+      snapshot => {
+        const list = [];
+        snapshot.forEach(doc => {
+          const data = doc.data() || {};
+          data.uid = doc.id;
+          list.push(data);
+        });
+        AppState.users = list;
+        try { if (typeof renderAdminUsers === 'function') renderAdminUsers(); } catch (e) {}
+      },
+      err => {
+        console.warn('[GEO] users listener error:', err);
+      }
+    );
+  }
 }
 
 function stopFirestoreListeners() {
@@ -493,6 +527,26 @@ function showLogin() {
   if (login) login.style.display = 'flex';
 }
 
+async function rejectUserSession(message) {
+  stopFirestoreListeners();
+  AppState.fbUser = null;
+  AppState.currentUser = null;
+  AppState.customers = [];
+  AppState.transactions = [];
+  AppState.users = [];
+  applyRoleUI();
+
+  try {
+    await geoFbAuth().signOut();
+  } catch (e) {
+    console.error('[GEO] unauthorized session sign-out error:', e);
+  }
+
+  showLogin();
+  const error = $('login-error');
+  if (error) error.textContent = message;
+}
+
 function showApp() {
   const loading = $('loading-screen');
   const login = $('login-screen');
@@ -506,6 +560,7 @@ function showApp() {
     ? (AppState.currentUser.name || AppState.currentUser.email || 'کاربر')
     : 'کاربر';
 
+  applyRoleUI();
   try { if (typeof updateDateBadge === 'function') updateDateBadge(); } catch (e) {}
   try { if (typeof refreshAll === 'function') refreshAll(); } catch (e) {}
 }
@@ -523,35 +578,38 @@ function initAuth() {
     try {
       if (fbUser) {
         AppState.fbUser = fbUser;
+        stopFirestoreListeners();
+        AppState.currentUser = null;
+        AppState.customers = [];
+        AppState.transactions = [];
+        AppState.users = [];
 
-        // Load or create profile in Firestore
+        let userDoc;
         try {
-          const db = geoFbDb();
-          const userRef = db.collection('users').doc(fbUser.uid);
-          const userDoc = await userRef.get();
-
-          if (userDoc.exists) {
-            AppState.currentUser = Object.assign({ uid: fbUser.uid }, userDoc.data());
-          } else {
-            const profile = {
-              name: fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : 'کاربر'),
-              email: fbUser.email || '',
-              role: 'admin',
-              createdAt: nowISO()
-            };
-            await userRef.set(profile);
-            AppState.currentUser = Object.assign({ uid: fbUser.uid }, profile);
-          }
+          userDoc = await geoFbDb().collection('users').doc(fbUser.uid).get();
         } catch (e) {
           console.error('[GEO] profile load error:', e);
-          AppState.currentUser = {
-            uid: fbUser.uid,
-            name: fbUser.email || 'کاربر',
-            email: fbUser.email || ''
-          };
+          await rejectUserSession('بررسی دسترسی این حساب ممکن نشد. دوباره تلاش کنید یا با مدیر تماس بگیرید.');
+          return;
         }
 
-        try { await migrateLocalDataIfNeeded(); } catch (e) {}
+        if (!userDoc.exists) {
+          await rejectUserSession('این حساب در سامانه مجاز نشده است. با مدیر سامانه تماس بگیرید.');
+          return;
+        }
+
+        const profile = userDoc.data() || {};
+        if (!isAuthorizedProfile(fbUser.uid, profile.role)) {
+          await rejectUserSession('نقش این حساب معتبر یا مجاز نیست.');
+          return;
+        }
+
+        AppState.currentUser = Object.assign({ uid: fbUser.uid }, profile);
+        try {
+          await migrateLocalDataIfNeeded();
+        } catch (e) {
+          console.error('[GEO] migration error:', e);
+        }
 
         startFirestoreListeners();
         showApp();
@@ -562,6 +620,7 @@ function initAuth() {
         AppState.customers = [];
         AppState.transactions = [];
         AppState.users = [];
+        applyRoleUI();
         showLogin();
       }
     } catch (e) {
@@ -867,6 +926,7 @@ function renderCustomerTable() {
         '<button class="page-btn" ' + (AppState.currentPage >= totalPages ? 'disabled' : '') + ' onclick="gotoPage(' + (AppState.currentPage + 1) + ')">بعدی »</button>';
     }
   }
+  applyRoleUI();
 }
 
 function gotoPage(p) {
@@ -1277,6 +1337,7 @@ function editFromView() {
 
 // ─── Delete Customer (Firestore) ─────────────────────────────
 function deleteCustomer(id) {
+  if (!isAdminUser()) { toast('دسترسی مدیر لازم است', 'error'); return; }
   const c = getCustomerById(id);
   if (!c) return;
   confirmAction(
@@ -1701,6 +1762,7 @@ async function saveTransaction() {
 }
 
 function deleteTransaction(id) {
+  if (!isAdminUser()) { toast('دسترسی مدیر لازم است', 'error'); return; }
   const t = AppState.transactions.find(x => x.id === id);
   if (!t) { toast('تراکنش یافت نشد', 'error'); return; }
 
@@ -1814,6 +1876,7 @@ function renderTransactions() {
       '</td>' +
     '</tr>';
   }).join('');
+  applyRoleUI();
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -2762,6 +2825,10 @@ function confirmClearAll() {
 // ═══════════════════════════════════════════════════════════════
 
 function openAdminPanel() {
+  if (!isAdminUser()) {
+    toast('دسترسی مدیر لازم است', 'error');
+    return;
+  }
   renderAdminUsers();
   openModal('admin-modal');
   toast('پنل مدیریت باز شد', 'info');
@@ -2770,6 +2837,10 @@ function openAdminPanel() {
 function renderAdminUsers() {
   const tbody = $('admin-users-body');
   if (!tbody) return;
+  if (!isAdminUser()) {
+    tbody.innerHTML = '';
+    return;
+  }
 
   if (!AppState.users || AppState.users.length === 0) {
     tbody.innerHTML = '<tr><td colspan="4" class="empty-state">کاربری وجود ندارد</td></tr>';
@@ -2788,27 +2859,37 @@ function renderAdminUsers() {
       '</td>' +
     '</tr>'
   ).join('');
+  applyRoleUI();
 }
 
 function openAddUserForm() {
+  if (!isAdminUser()) { toast('دسترسی مدیر لازم است', 'error'); return; }
   const box = $('user-form-box');
   if (!box) return;
   const uidEl = $('admin-user-uid'); if (uidEl) uidEl.value = '';
   const nameEl = $('admin-user-name'); if (nameEl) nameEl.value = '';
   const emailEl = $('admin-user-email'); if (emailEl) { emailEl.value = ''; emailEl.disabled = false; }
   const pwEl = $('admin-user-password'); if (pwEl) pwEl.value = '';
+  const roleEl = $('admin-user-role');
+  if (roleEl) { roleEl.value = 'staff'; roleEl.disabled = false; }
   const titleEl = $('user-form-title'); if (titleEl) titleEl.textContent = 'افزودن کاربر';
   const pwdGrp = $('pwd-group'); if (pwdGrp) pwdGrp.style.display = '';
   box.style.display = 'block';
 }
 
 function editUser(uid) {
+  if (!isAdminUser()) { toast('دسترسی مدیر لازم است', 'error'); return; }
   const u = AppState.users.find(x => x.uid === uid);
   if (!u) { toast('کاربر یافت نشد', 'error'); return; }
   const uidEl = $('admin-user-uid'); if (uidEl) uidEl.value = u.uid;
   const nameEl = $('admin-user-name'); if (nameEl) nameEl.value = u.name || '';
   const emailEl = $('admin-user-email'); if (emailEl) { emailEl.value = u.email || ''; emailEl.disabled = true; }
   const pwEl = $('admin-user-password'); if (pwEl) pwEl.value = '';
+  const roleEl = $('admin-user-role');
+  if (roleEl) {
+    roleEl.value = u.role || '';
+    roleEl.disabled = BOOTSTRAP_ADMIN_UIDS.has(uid);
+  }
   const titleEl = $('user-form-title'); if (titleEl) titleEl.textContent = 'ویرایش کاربر';
   const pwdGrp = $('pwd-group'); if (pwdGrp) pwdGrp.style.display = 'none';
   const box = $('user-form-box'); if (box) box.style.display = 'block';
@@ -2839,17 +2920,24 @@ async function createFirebaseUser(email, password, displayName) {
 }
 
 async function saveUser() {
+  if (!isAdminUser()) { toast('دسترسی مدیر لازم است', 'error'); return; }
   const uidEl = $('admin-user-uid');
   const nameEl = $('admin-user-name');
   const emailEl = $('admin-user-email');
   const pwEl = $('admin-user-password');
+  const roleEl = $('admin-user-role');
 
   const editUid = uidEl ? uidEl.value : '';
   const name = nameEl ? nameEl.value.trim() : '';
   const email = emailEl ? emailEl.value.trim().toLowerCase() : '';
   const password = pwEl ? pwEl.value : '';
+  const role = roleEl ? roleEl.value : '';
 
   if (!name) { toast('نام الزامی است', 'error'); return; }
+  if (!VALID_USER_ROLES.has(role) || (BOOTSTRAP_ADMIN_UIDS.has(editUid) && role !== 'admin')) {
+    toast('نقش انتخاب‌شده معتبر نیست', 'error');
+    return;
+  }
   if (!editUid && !email) { toast('ایمیل الزامی است', 'error'); return; }
   if (!editUid && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
     toast('ایمیل نامعتبر', 'error');
@@ -2870,7 +2958,7 @@ async function saveUser() {
       // Edit: update Firestore only (email immutable)
       const db = geoFbDb();
       const userRef = db.collection('users').doc(editUid);
-      await userRef.set({ name: name, updatedAt: nowISO() }, { merge: true });
+      await userRef.set({ name: name, role: role, updatedAt: nowISO() }, { merge: true });
       toast('کاربر ویرایش شد ✓', 'success');
     } else {
       // Create new user via Firebase Auth secondary app
@@ -2883,7 +2971,7 @@ async function saveUser() {
       await db.collection('users').doc(newUid).set({
         name: name,
         email: email,
-        role: 'admin',
+        role: role,
         createdAt: nowISO(),
         updatedAt: nowISO()
       });
@@ -2909,6 +2997,7 @@ async function saveUser() {
 }
 
 async function sendUserPasswordReset(uid) {
+  if (!isAdminUser()) { toast('دسترسی مدیر لازم است', 'error'); return; }
   const u = AppState.users.find(x => x.uid === uid);
   if (!u || !u.email) { toast('ایمیل کاربر یافت نشد', 'error'); return; }
 
@@ -2930,6 +3019,7 @@ async function sendUserPasswordReset(uid) {
 }
 
 function deleteUser(uid) {
+  if (!isAdminUser()) { toast('دسترسی مدیر لازم است', 'error'); return; }
   const u = AppState.users.find(x => x.uid === uid);
   if (!u) return;
 
@@ -2972,6 +3062,7 @@ function bindSecretTrigger() {
   let count = 0;
   let timer = null;
   el.addEventListener('click', () => {
+    if (!isAdminUser()) return;
     count++;
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => { count = 0; }, 1500);
