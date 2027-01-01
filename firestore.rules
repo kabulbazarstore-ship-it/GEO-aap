@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function hasProfile(uid) {
+      return signedIn() && exists(userPath(uid));
+    }
+
+    function profileRole(uid) {
+      return get(userPath(uid)).data.role;
+    }
+
+    function isBootstrapUid(uid) {
+      return uid == 'Ac42h5lFYiQimrlPGcw9knSjoRx2'
+          || uid == 'w8RYmq2E6edLbh44zBeRGaEYl5o1';
+    }
+
+    function isBootstrapAdmin() {
+      return signedIn()
+          && isBootstrapUid(request.auth.uid)
+          && hasProfile(request.auth.uid)
+          && profileRole(request.auth.uid) == 'admin';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin()
+          || (hasProfile(request.auth.uid)
+              && !isBootstrapUid(request.auth.uid)
+              && profileRole(request.auth.uid) == 'admin');
+    }
+
+    function isStaff() {
+      return hasProfile(request.auth.uid)
+          && !isBootstrapUid(request.auth.uid)
+          && profileRole(request.auth.uid) == 'staff';
+    }
+
+    function validRole(role) {
+      return role in ['admin', 'staff'];
+    }
+
+    function canUseOperationalData() {
+      return isAdmin() || isStaff();
+    }
+
+    match /users/{uid} {
+      allow get: if (signedIn() && uid == request.auth.uid) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+          && validRole(request.resource.data.role)
+          && (!isBootstrapUid(uid) || request.resource.data.role == 'admin');
+
+      allow update: if isAdmin()
+          && validRole(request.resource.data.role)
+          && (!isBootstrapUid(uid) || request.resource.data.role == 'admin');
+
+      allow delete: if isAdmin() && !isBootstrapUid(uid);
+    }
+
+    match /customers/{customerId} {
+      allow read, create, update: if canUseOperationalData();
+      allow delete: if isAdmin();
+    }
+
+    match /transactions/{transactionId} {
+      allow read, create, update: if canUseOperationalData();
+      allow delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
